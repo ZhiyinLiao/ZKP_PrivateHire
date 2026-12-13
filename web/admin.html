@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PrivateHire · 招聘管理</title>
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"><i>◇</i> PrivateHire</a>
+      <nav><a href="/">匿名申请</a><a href="/admin" aria-current="page">招聘管理</a></nav>
+    </header>
+    <main>
+      <small>PRIVATEHIRE &nbsp; / &nbsp; RECRUITER</small>
+      <h1>招聘管理</h1>
+      <p>发布岗位要求，查看已通过零知识证明验证的匿名申请。</p>
+      <div class="layout admin">
+        <section>
+          <h2>发布岗位</h2>
+          <label
+            >管理员令牌<input
+              id="token"
+              type="password"
+              autocomplete="off"
+              placeholder="输入本地服务的管理员令牌"
+          /></label>
+          <label>岗位编号<input id="jid" inputmode="numeric" value="17" /></label>
+          <label>最低工龄（月）<input id="months" inputmode="numeric" value="36" /></label>
+          <p>认证要求 · AWS 或 Azure</p>
+          <button id="publish">发布岗位</button>
+        </section>
+        <section>
+          <div class="row">
+            <h2>匿名申请</h2>
+            <button class="link" id="refresh">↻ 刷新看板</button>
+          </div>
+          <select id="jobs" aria-label="选择岗位"></select>
+          <div class="total"><strong id="count">—</strong> 条有效记录</div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>申请编号</th>
+                  <th>状态</th>
+                  <th>申请时间</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <b id="status" role="status">输入管理员令牌后发布或刷新</b><span>仅显示已验证的申请</span>
+      </footer>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

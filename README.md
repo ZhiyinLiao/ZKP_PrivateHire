@@ -1,12 +1,30 @@
 # PrivateHire
 
-已完成最小 PLONK 证明、协议一致性及模拟签发（Stage 0–2）。项目根目录是 ZKP_PrivateHire，以下命令都在仓库根目录执行。
+申请人在浏览器本地证明两份凭证属于同一秘密持有者，满足工龄和 AWS 或 Azure 认证要求。招聘端只接收 PLONK 证明与两个公开值，独立验真、按岗位防重，并展示匿名记录。
+
+## 快速启动与验收
+
+从 ZKP_PrivateHire 根目录执行。需要支持 node:sqlite 的 Node、npm、curl，以及用于端到端测试的 Google Chrome。实测 Node 23.9.0，SQLite 实验性提示不影响本机测试。
+
+```sh
+npm ci --registry=https://registry.npmjs.org
+npm run setup:demo
+npm run dev
+```
+
+准备好构建和演示数据后，可直接使用 `npm run dev`。在 [招聘管理](http://127.0.0.1:4173/admin) 用终端显示的令牌发布新岗位，在另一个独立浏览器会话打开 [匿名申请](http://127.0.0.1:4173/)，等待资源就绪，选择 local/demo/alice.json。先生成、检查，再提交。首次启动没有预发布岗位。
+
+- [分步演示和浏览器离线验收](docs/demo.md)
+- [Stage 3–6 规格](specs/004-private-applications/spec.md) · [接口契约](specs/004-private-applications/contracts/http.md) · [进度记录](PROGRESS.md)
+- 自动回归用 `npm run test:stages`，串行执行 Stage 0–6。只验收主流程用 `npm run test:e2e`。两者均在 setup:demo 后执行，不依赖正在运行的开发服务。
+
+## Stage 0 · 最小证明
 
 ## 从空目录复现
 
 安装 Git 和 Node.js（含 npm）。实测 macOS arm64、Node 23.9.0、npm 10.9.2。依赖由 package-lock.json 锁定，包含 TypeScript 5.9.3、circom2 0.2.23（Circom 编译器 2.2.3）、snarkjs 0.8.0、circomlib 2.0.5、circomlibjs 0.1.7，无需全局安装或 Rust。
 
-将包含本阶段文件的源码复制到空目录，进入该目录。最少需要 package.json、package-lock.json、tsconfig.json、circuits/、shared/、tests/、wallet/、issuers/ 和 scripts/。首次安装需要访问 npm 官方源。
+将包含本阶段文件的源码复制到空目录，进入该目录。最少需要 package.json、package-lock.json、tsconfig.json、circuits/、shared/、tests/、wallet/、issuers/、scripts/、server/ 和 web/。首次安装需要访问 npm 官方源。
 
 ```sh
 npm ci --registry=https://registry.npmjs.org
@@ -24,7 +42,7 @@ PASS same proof, [50] rejected
 
 ## 测试参数
 
-snarkjs 在本地生成 BN254（bn128）Powers of Tau，使用 32 字节随机熵做单方贡献，准备 Phase 2 并执行 powersoftau verify。power 为 6，容量 64，实测 PLONK 域大小为 8。每次生成的 final.ptau 不同，在对应运行目录执行 `shasum -a 256 -c SHA256SUMS` 检查文件完整性。单方参数仅供冒烟测试，正式资格电路需另选容量足够且来源可信的参数。
+snarkjs 在本地生成 BN254（bn128）Powers of Tau，使用 32 字节随机熵做单方贡献，准备 Phase 2 并执行 powersoftau verify。power 为 6，容量 64，实测 PLONK 域大小为 8。每次生成的 final.ptau 不同，在对应运行目录执行 `shasum -a 256 -c SHA256SUMS` 检查文件完整性。单方参数仅供冒烟测试，正式资格电路单独使用下述 Hermez 参数。
 
 本地钱包和私有输入分别存入 local/ 和 private/，数据库放在 local/，生成物放在 build/、params/ 或 out/。这些目录已从 Git 排除。
 
@@ -37,7 +55,7 @@ snarkjs 在本地生成 BN254（bn128）Powers of Tau，使用 32 字节随机�
 
 [协议契约](specs/002-protocol-vectors/contracts/protocol.md) 定义七个标签和哈希顺序。[数据模型](specs/002-protocol-vectors/data-model.md) 约定岗位、凭证、钱包及提交包的交接格式。shared/protocol.ts 中 parseField 和 encodeField 负责在 JSON 字符串与 bigint 间转换。不要用 Number 解析域值。
 
-HashVectors 公开中间值，只适用于虚构样本。正式资格电路必须另建，且只能公开 D 和 N。后续修改协议时同步核查 [规格](specs/002-protocol-vectors/spec.md)、两端实现及固定向量，禁止测试自动刷新期望值。
+HashVectors 公开中间值，只适用于虚构样本。正式资格电路 Eligibility 仅公开 D 和 N。后续修改协议时同步核查 [规格](specs/002-protocol-vectors/spec.md)、两端实现及固定向量，禁止测试自动刷新期望值。
 
 ## Stage 2 · 模拟签发与离线验根
 
@@ -51,7 +69,7 @@ npm run seed:demo
 | 路径 | 用途 |
 |---|---|
 | demo/work.json、demo/cert.json | 招聘端初始化使用的公开快照。需通过可信渠道登记 |
-| demo/job.json | 门槛为 36 个月的岗位草稿。Stage 4 添加 circuitId 后用于正式证明 |
+| demo/job.json | CLI 用的 36 个月岗位配置。先构建再签发会带上 circuitId，不会自动发布到网站 |
 | local/demo/alice.json | 42 个月，仅 Azure |
 | local/demo/bob.json | 36 个月，仅 AWS，秘密与 Alice 不同 |
 | local/demo/m35-10.json | 35 个月，仅 AWS，工龄不足 |
@@ -63,3 +81,22 @@ npm run seed:demo
 再次运行会核验并复用完整数据。缺失部分文件或校验失败时命令返回非零。请先备份并检查两组文件是否来自同一次签发。要生成全新批次，可在独立空目录按上述安装步骤复现。不要混用不同批次的根与凭证。
 
 [规格](specs/003-issuer-snapshots/spec.md) · [签发契约](specs/003-issuer-snapshots/contracts/issuance.md) · [进度](PROGRESS.md)
+
+## Stage 3 · 组合资格电路
+
+`npm run build:zk -- --depth 8` 首次用 curl 下载 [Hermez Powers of Tau 16](https://circom.info/powersOfTau28_hez_final_16.ptau)。脚本在使用前比对锁定 snarkjs README 表中的 BLAKE2b-512。已有参数可放在 params/pot_final.ptau。每个深度需要单独的密钥，构建输出在 build/d4、build/d8 或 build/d12。manifest.json 记录 SHA-256、circuitId、编译参数、PLONK 域大小和公开顺序。更改电路后需重建并匹配新配置。编译器 inspect 会提示 LessThan 子组件的低位没有被父组件直接引用，位分解仍在子组件中约束。
+
+## Stage 4 · 离线 CLI
+
+先运行 setup:demo。输出文件名应尚未使用。验证进程只读岗位、验证密钥和申请包。
+
+```sh
+npm run prove -- --job demo/job.json --wallet local/demo/alice.json --out out/first.json
+npm run verify -- demo/job.json build/d8/verification_key.json out/first.json
+```
+
+## Stage 5–6 · 服务和网页
+
+服务只监听回环地址。演示雇主为 13，默认规则版本为 1。管理员以 Bearer 令牌发布和管理岗位，申请请求不携带管理员令牌。SQLite 文件在 local/privatehire.sqlite。前端包由 esbuild 在启动时构建，静态路由采用明确的文件清单，钱包文件不在其中。申请页面与 CLI 共用 wallet/prepare.ts，证明计算在独立 Worker 内完成，API 独立验真。更新岗位后在申请页点「刷新岗位」重新加载配置，离线期间的旧版本会在提交时被拒绝。
+
+本项目是课程原型。信任边界、失败处理和验收示例见 [演示说明](docs/demo.md)。Stage 7 性能实验和最终报告另行开展。

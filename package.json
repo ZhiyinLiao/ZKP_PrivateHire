@@ -7,7 +7,18 @@
     "test:smoke": "npm run typecheck && node --import tsx tests/smoke.ts",
     "test:protocol": "npm run typecheck && node --import tsx tests/protocol.ts",
     "seed:demo": "node --import tsx scripts/seed-demo.ts",
-    "test:issuers": "npm run typecheck && node --import tsx tests/issuers.ts"
+    "test:issuers": "npm run typecheck && node --import tsx tests/issuers.ts",
+    "build:zk": "node --import tsx scripts/build.ts",
+    "test:circuit": "npm run typecheck && node --import tsx tests/circuit.ts",
+    "prove": "node --import tsx wallet/cli.ts",
+    "verify": "node --import tsx scripts/verify.ts",
+    "test:wallet": "npm run typecheck && node --import tsx tests/wallet.ts",
+    "test:api": "npm run typecheck && node --import tsx tests/api.ts",
+    "dev": "node --import tsx server/dev.ts",
+    "test:e2e": "npm run typecheck && node --import tsx tests/e2e.ts",
+    "setup:demo": "npm run build:zk -- --depth 8 && npm run seed:demo",
+    "test:stages": "npm run test:smoke && npm run test:protocol && npm run test:issuers && npm run test:circuit && npm run test:wallet && npm run test:api && npm run test:e2e",
+    "demo:mixed": "node --import tsx scripts/mixed.ts"
   },
   "dependencies": {
     "@types/node": "22.20.8",
@@ -18,5 +29,9 @@
     "snarkjs": "0.8.0",
     "tsx": "4.23.16",
     "typescript": "5.9.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0"
   }
 }

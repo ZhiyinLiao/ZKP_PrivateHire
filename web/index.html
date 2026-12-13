@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PrivateHire · 匿名申请</title>
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"><i>◇</i> PrivateHire</a>
+      <nav><a aria-current="page" href="/">匿名申请</a><a href="/admin">招聘管理</a></nav>
+    </header>
+    <main>
+      <small>PRIVATEHIRE &nbsp; / &nbsp; APPLICANT</small>
+      <h1>匿名申请</h1>
+      <p>在本机证明你符合岗位要求。招聘方只收到一份证明和两个公开值。</p>
+      <div class="layout">
+        <section>
+          <div class="row">
+            <h2>岗位要求</h2>
+            <button class="link" id="refresh" disabled>↻ 刷新岗位</button>
+          </div>
+          <select id="jobs" aria-label="选择岗位">
+            <option>正在加载…</option>
+          </select>
+          <article>
+            <small id="version">资格要求</small><strong id="rule">正在加载岗位</strong
+            ><span>持有 AWS 或 Azure 认证</span>
+          </article>
+          <h2>本地钱包</h2>
+          <label class="upload"
+            >选择钱包 JSON<input type="file" id="wallet" accept=".json" disabled autocomplete="off"
+          /></label>
+          <div class="line"><span>凭证与资格</span><b id="check">尚未检查</b></div>
+          <div class="actions">
+            <button id="generate" disabled>生成证明</button
+            ><button class="secondary" id="cancel" disabled>取消</button>
+          </div>
+          <p class="hint">
+            钱包、工龄、证书类型与路径只在本机处理。生成后会释放钱包，重新生成时请再次选择文件。
+          </p>
+        </section>
+        <section class="inspect">
+          <div class="row">
+            <h2>Proof Inspector</h2>
+            <small id="bytes">—</small>
+          </div>
+          <p>实际提交内容 · PLONK 证明、岗位摘要 D、岗位防重标识 N</p>
+          <pre id="payload" tabindex="0">生成后可检查完整 JSON</pre>
+          <div class="line"><span>资源加载</span><b id="load">—</b></div>
+          <div class="line"><span>本地证明</span><b id="elapsed">—</b></div>
+          <button id="submit" disabled>提交申请 ↗</button>
+          <p class="hint">确认内容后再联网提交。同一钱包在同一岗位只能成功申请一次。</p>
+        </section>
+      </div>
+      <footer>
+        <b role="status" id="status">正在加载证明资源…</b><span id="resource">校验 WASM 与证明密钥中</span>
+      </footer>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

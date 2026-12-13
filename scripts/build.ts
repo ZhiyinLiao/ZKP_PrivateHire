@@ -1,0 +1,58 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
+import assert from "node:assert/strict";
+import { artifacts, hash, json, files } from "./artifacts.js";
+
+const depth = Number(process.argv[3] ?? 8);
+assert([4, 8, 12].includes(depth) && (!process.argv[2] || process.argv[2] === "--depth"));
+const dir = "build/d" + depth + "/";
+mkdirSync(dir, { recursive: true });
+mkdirSync("params", { recursive: true });
+const ptau = "params/pot_final.ptau";
+const url = "https://circom.info/powersOfTau28_hez_final_16.ptau";
+const blake2b =
+  "6a6277a2f74e1073601b4f9fed6e1e55226917efb0f0db8a07d98ab01df1ccf43eb0e8c3159432acd4960e2f29fe84a4198501fa54c8dad9e43297453efec125";
+function run(cmd: string, ...args: string[]) {
+  execFileSync(cmd, args, { stdio: ["ignore", "inherit", "inherit"] });
+}
+if (!existsSync(ptau)) {
+  run("curl", "-fsSL", "--retry", "2", url, "-o", ptau + ".part");
+  assert.equal(hash(ptau + ".part", "blake2b512"), blake2b);
+  renameSync(ptau + ".part", ptau);
+}
+assert.equal(hash(ptau, "blake2b512"), blake2b);
+const source = "circuits/Eligibility.circom";
+let entry = source;
+if (depth !== 8) {
+  entry = dir + "Eligibility.circom";
+  writeFileSync(
+    entry,
+    readFileSync(source, "utf8")
+      .replace('"MerklePath.circom"', '"../../circuits/MerklePath.circom"')
+      .replace("../node_modules", "../../node_modules")
+      .replace("Eligibility(8)", "Eligibility(" + depth + ")"),
+  );
+}
+run(process.execPath, "tests/compile.cjs", dir, entry);
+const symbols = readFileSync(dir + files.sym, "utf8").split("\n");
+assert.deepEqual(
+  symbols.slice(0, 2).map((x) => x.split(",")[3]),
+  ["main.D", "main.N"],
+);
+run("snarkjs", "r1cs", "info", dir + files.r1cs);
+run("snarkjs", "plonk", "setup", dir + files.r1cs, ptau, dir + files.zkey);
+run("snarkjs", "zkey", "export", "verificationkey", dir + files.zkey, dir + files.vk);
+const vk = json(dir + files.vk);
+assert(vk.protocol === "plonk" && vk.power <= 16 && vk.nPublic === 2);
+const sha256 = Object.fromEntries(Object.entries(files).map(([k, name]) => [k, hash(dir + name)]));
+const manifest = {
+  depth,
+  circuitId: "plonk-" + sha256.zkey,
+  order: ["D", "N"],
+  sha256,
+  domain: 2 ** vk.power,
+  options: ["--r1cs", "--wasm", "--sym", "--inspect", "--O1"],
+  parameters: { url, blake2b, power: 16 },
+};
+writeFileSync(dir + "manifest.json", JSON.stringify(manifest, null, 2));
+console.log(artifacts(depth).manifest);

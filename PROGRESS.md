@@ -58,3 +58,32 @@
 
 ### 未测与下一步
 模拟签发不验证现实身份，快照未签名，依赖可信导入。钱包为本地明文。未测试深度 12 性能、资格电路和服务端；岗位草稿按设计留待 Stage 4 添加 circuitId。下次先回归 test:issuers，再根据设计第 3、4、6.1 节实现 Stage 3 的 MerklePath.circom 与 Eligibility.circom。拼凑负例需绕过钱包预检查直接测试电路。
+
+## 2026-12-13 · Stage 3 · 已验收
+
+按更新后的设计指南第 0、3–6 节执行，[Spec Kit 004](specs/004-private-applications/spec.md) 统一管理 Stage 3–6 的需求、任务与契约。上游 test:issuers 4/4 通过。
+
+- circuits/MerklePath.circom、circuits/Eligibility.circom、scripts/build.ts、scripts/artifacts.ts、shared/inputs.ts、tests/circuit.ts。两份凭证使用同一非零 s。双路径、工龄和门槛 16 位范围、比较、认证位及 OR 均约束。符号表和验证密钥核实只有 D、N。
+- npm run build:zk -- --depth 8 成功。校验 Hermez power 16 的 BLAKE2b-512，SHA-256 和参数来源见 build/d8/manifest.json。14,781 条 R1CS、20,216 个 PLONK 约束、域 32,768，容量 65,536。深度 4、12 也分别构建成功，约束 13,976、26,456，域 16,384、32,768。4、12 仅验构建，未做性能实验。
+- npm run test:circuit 通过。36 月 10、01、11 真实证明全部单独验真，15 项直接 witness 负例均被拒绝。覆盖 35 月、48 月无证、跨人拼凑、非法属性及方向、篡改路径与零秘密。测试构造匹配异常属性的根，避免把无效路径当成资格约束验证。
+- 首个下载地址返回 403，改用锁定 snarkjs 包列出的 circom.info 地址。Circom 不允许匿名组件直接用 ===，改为显式信号。首次无证用例误按下标选中双证样本，改为按认证位选择后全量复测通过。inspect 关于 LessThan 低位的提示见 README。
+
+## 2026-12-13 · Stage 4 · 已验收
+
+- wallet/check.ts、wallet/identity.ts、wallet/prepare.ts、wallet/cli.ts 以及 shared/verify.ts、scripts/verify.ts、scripts/demo.ts、scripts/seed-demo.ts、tests/support.ts、tests/wallet.ts。纯函数与文件 I/O 分离，CLI 和 Worker 共用快照复核、组装及输出校验。seed:demo 将匹配的旧岗位草稿升级并保留原钱包。
+- npm run seed:demo，npm run prove -- --job demo/job.json --wallet local/demo/alice.json --out out/application.json，npm run verify -- demo/job.json build/d8/verification_key.json out/application.json，均成功。独立验证进程无需钱包。重复 CLI 导出应另选尚不存在的文件名。
+- npm run test:wallet 退出 0。覆盖同岗两次 proof 不同且 N 一致、跨岗 N 变化、交换信号、篡改 proof、错误密钥、额外字段、缺少凭证、快照不匹配、版本错误和资格不足。
+
+## 2026-12-13 · Stage 5 · 已验收
+
+- server/schema.sql、server/api.ts、tests/api.ts。SQLite 注册公开快照与密钥，管理员发布、更新或关闭岗位，匿名申请通过服务端摘要和 PLONK 校验后在事务内复核开放状态及配置。唯一键冲突返回 409，其他数据库错误不作重复处理。
+- npm run test:api 在独立 SQLite 中通过。越权、非法编码、注入键、篡改 N 或 proof、用较低门槛生成的真实证明及人为数据库异常测试后仍为 0 行。十次并发 1×201、9×409、1 行。另一岗位 201，原岗位更新版本后旧包 412，新包同 N 返回 409，关闭后 410。两个岗位共 2 行。未进行生产负载测试。
+
+## 2026-12-13 · Stage 6 · 已验收
+
+- web/index.html、web/admin.html、web/app.css、web/src/main.ts、web/src/prover.worker.ts、server/site.ts、server/dev.ts、tests/e2e.ts、scripts/mixed.ts、package.json 与锁文件、.gitignore、README.md、[docs/demo.md](docs/demo.md)。依赖新增 esbuild 0.28.2 和 playwright-core 1.66.0。仅明确列出的公开资源可访问。主页面按编译固定的清单校验版本、深度和两个产物的 SHA-256，Worker 复核凭证、组装并执行真实 fullProve。成功、取消或切换时释放私有状态。两个会话彼此隔离。
+- 初测切换文件时 Worker 还在初始化 Poseidon，检查消息过早送达。修复后核实 Playwright 记录的两个加载事件都是同源 blob:，不计为 HTTP 传输，仍保留全部事件参与私有值扫描。新增刷新规则中途换钱包测试复现了另一处就绪竞态，统一排队直到 ready，原用例复测通过。
+- 独立临时目录通过 npm ci --offline --no-audit --no-fund（本机缓存）、npm run setup:demo（复制已校验的通用参数，重新生成电路产物、密钥及演示凭证），与项目 d8 清单逐字节相同。npm run dev 以独立端口启动，curl 确认首页、管理页和初始空列表后关闭。npm run demo:mixed 成功生成隔离负例。源码及测试目录对照无差异。
+- 最终 npm run test:e2e 退出 0，Chrome 158.0.8127.108。离线选择钱包、预检查、取消、真实证明、联网提交 201、同钱包重证重投 409、独立看板 1 行。离线实测 14.34 秒及 2,286 B，第二次 15.24 秒及 2,282 B。35 月、过期岗位、切换规则中断在途任务、篡改 N、损坏 WASM、直接读取钱包路径均按预期被拦截。检查请求、浏览器日志与持久化存储，所测流程无私有凭证外发或持久化。终端日志仅有工具信息、SQLite 实验性提示和验收结果。独立的助手分步演示见 docs/demo.md。
+- Stage 0–2 分别复测 2/2、45/45 与非法编码拒绝、4/4，Stage 3–6 的各脚本分别通过。npm run test:stages 为这些脚本的串行入口。npm run typecheck 与 git diff --check 通过。
+- 未实测物理内存耗尽、其他浏览器、生产部署或真实机构签发。浏览器只在预载后支持离线计算，联网才能提交。快照、应用代码和本地构建清单需可信。Stage 7 尚未执行，下一步是按第 6.2、6.3 节设计多深度重复测量及普通 Merkle 对照，保留原始数据。

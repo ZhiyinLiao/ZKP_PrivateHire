@@ -24,3 +24,5 @@ witness*.json
 /demo/work.json
 /demo/cert.json
 /demo/job.json
+
+/demo/job.json.new

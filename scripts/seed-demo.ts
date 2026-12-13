@@ -1,8 +1,12 @@
+import { existsSync } from "node:fs";
+import { artifacts } from "./artifacts.js";
 import { seedDemo } from "./demo.js";
-
 try {
-  console.log("Demo", seedDemo(process.cwd()), "— 12 wallets, 2 snapshots, 1 job draft");
+  const id = existsSync("build/d8/manifest.json") ? artifacts().manifest.circuitId : undefined;
+  console.log("Demo", seedDemo(process.cwd(), id), "— 12 wallets, 2 snapshots,", id ?? "job draft");
 } catch {
-  console.error("Demo generation failed. Check demo/ and local/demo/ for incomplete or mismatched files. Existing files are never overwritten.");
+  console.error(
+    "Check demo/ and local/demo/ for incomplete or mismatched files. Wallets are never overwritten.",
+  );
   process.exitCode = 1;
 }
