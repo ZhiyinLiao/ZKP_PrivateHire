@@ -1,0 +1,22 @@
+{
+  "name": "privatehire",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:smoke": "npm run typecheck && node --import tsx tests/smoke.ts",
+    "test:protocol": "npm run typecheck && node --import tsx tests/protocol.ts",
+    "seed:demo": "node --import tsx scripts/seed-demo.ts",
+    "test:issuers": "npm run typecheck && node --import tsx tests/issuers.ts"
+  },
+  "dependencies": {
+    "@types/node": "22.20.8",
+    "@types/snarkjs": "0.7.9",
+    "circom2": "0.2.23",
+    "circomlib": "2.0.5",
+    "circomlibjs": "0.1.7",
+    "snarkjs": "0.8.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

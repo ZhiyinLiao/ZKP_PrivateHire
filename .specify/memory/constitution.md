@@ -1,50 +1,32 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!-- Sync Impact Report
+初版 1.0.0。新增五项原则、信任边界和交接流程。已核对 spec、plan、tasks 模板，沿用原结构，无模板变更。
+-->
+# PrivateHire Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. 以阶段验收为准
+按设计指南 Stage 0–7 顺序开发。每阶段先核实上游产物，验收脚本和受影响的回归测试通过后才可标记完成。
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. 使用真实证明
+验收须用真实电路和验证器，正例与负例必须隔离目标条件。区分见证失败、摘要不匹配、验真失败及业务拒绝。
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. 最小披露
+钱包秘密、盐、原始凭证、路径、witness 留在本地，不进入招聘端、日志或 Git。资格证明包只能包含 proof 和按 D、N 排列的 publicSignals。
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. 保持协议一致
+协议字段、标签、顺序变动必须同步设计、固定向量、电路、钱包与验证端，重建受影响的密钥。域元素跨 JSON 使用规范十进制字符串。
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. 可复现
+锁定依赖，记录参数来源、容量、校验值和实际命令。构建目录按用途隔离，测试失败必须返回非零。
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## 信任边界
+招聘端用可信配置、根和验证密钥独立校验。测试参数只用于本地练习，模拟签发不证明现实身份。
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
-
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
-
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+## 开发与交接
+每阶段用 Spec Kit 记录需求、计划和任务，关联验收证据。PROGRESS.md 追加失败记录、未测范围和下一步，README 保持可复现。
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+变更须说明原因并复查受影响的规格和测试。破坏性原则变更升主版本，新增原则升次版本，文字澄清升补丁版本。
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
-
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-13 | **Last Amended**: 2026-12-13
