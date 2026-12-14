@@ -18,7 +18,10 @@
     "test:e2e": "npm run typecheck && node --import tsx tests/e2e.ts",
     "setup:demo": "npm run build:zk -- --depth 8 && npm run seed:demo",
     "test:stages": "npm run test:smoke && npm run test:protocol && npm run test:issuers && npm run test:circuit && npm run test:wallet && npm run test:api && npm run test:e2e",
-    "demo:mixed": "node --import tsx scripts/mixed.ts"
+    "demo:mixed": "node --import tsx scripts/mixed.ts",
+    "test": "npm run test:stages",
+    "bench": "node --import tsx bench/run.ts",
+    "bench:summary": "node --import tsx bench/summary.ts"
   },
   "dependencies": {
     "@types/node": "22.20.8",

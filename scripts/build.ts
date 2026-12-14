@@ -39,8 +39,18 @@ assert.deepEqual(
   symbols.slice(0, 2).map((x) => x.split(",")[3]),
   ["main.D", "main.N"],
 );
-run("snarkjs", "r1cs", "info", dir + files.r1cs);
-run("snarkjs", "plonk", "setup", dir + files.r1cs, ptau, dir + files.zkey);
+function measuredCommand(...args: string[]) {
+  const start = performance.now();
+  const output = execFileSync("snarkjs", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+  const ms = performance.now() - start;
+  console.log(output);
+  return { ms, output };
+}
+const info = measuredCommand("r1cs", "info", dir + files.r1cs);
+const setup = measuredCommand("plonk", "setup", dir + files.r1cs, ptau, dir + files.zkey);
+const r1cs = Number(info.output.match(/# of Constraints:\s*(\d+)/)?.[1]);
+const gates = Number(setup.output.match(/Plonk constraints:\s*(\d+)/)?.[1]);
+assert(r1cs > 0 && gates > 0, "Missing build counts");
 run("snarkjs", "zkey", "export", "verificationkey", dir + files.zkey, dir + files.vk);
 const vk = json(dir + files.vk);
 assert(vk.protocol === "plonk" && vk.power <= 16 && vk.nPublic === 2);
@@ -56,3 +66,7 @@ const manifest = {
 };
 writeFileSync(dir + "manifest.json", JSON.stringify(manifest, null, 2));
 console.log(artifacts(depth).manifest);
+writeFileSync(
+  dir + "cost.json",
+  JSON.stringify({ r1cs, gates, setup_ms: setup.ms, circuitId: manifest.circuitId }),
+);

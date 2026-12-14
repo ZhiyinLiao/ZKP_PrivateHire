@@ -99,4 +99,12 @@ npm run verify -- demo/job.json build/d8/verification_key.json out/first.json
 
 服务只监听回环地址。演示雇主为 13，默认规则版本为 1。管理员以 Bearer 令牌发布和管理岗位，申请请求不携带管理员令牌。SQLite 文件在 local/privatehire.sqlite。前端包由 esbuild 在启动时构建，静态路由采用明确的文件清单，钱包文件不在其中。申请页面与 CLI 共用 wallet/prepare.ts，证明计算在独立 Worker 内完成，API 独立验真。更新岗位后在申请页点「刷新岗位」重新加载配置，离线期间的旧版本会在提交时被拒绝。
 
-本项目是课程原型。信任边界、失败处理和验收示例见 [演示说明](docs/demo.md)。Stage 7 性能实验和最终报告另行开展。
+本项目是课程原型。信任边界、失败处理和验收示例见 [演示说明](docs/demo.md)。Stage 7 的实验与复现见下文。
+
+## Stage 7 · 实验、简报与验收
+
+- [一页英文报告](docs/PrivateHire.pdf) · [Markdown 源文](docs/report.md) · [正确性矩阵](docs/correctness.md) · [提交版说明](docs/submission.md)
+- 已执行的原始测量见 [raw.csv](results/raw.csv)、[environment.json](results/environment.json) 和 [summary.csv](results/summary.csv)。安装依赖后运行 `npm run bench:summary -- --check` 可直接校验，无需重新生成证明。
+- 完整功能验收依次执行 `npm ci --registry=https://registry.npmjs.org`、`npm run setup:demo`、`npm test`。复测浏览器需要安装 Google Chrome。页面演示另运行 `npm run dev`。
+- 重跑性能实验在单独的干净副本执行 `npm run bench`。它会重新构建三个深度、启用本机临时服务与独立数据库、备份旧数据至 build/bench-*/ 后重新写入 results/。不要同时跑其他重负载任务。本机完整一轮约 21 分钟。计算摘要使用每组 30 个正式样本，剔除 3 个预热样本，P95 取升序第 29 项。失败样本不能被当成有效测量。
+- 申请包字节数为紧凑 JSON 的 UTF-8 字节数，不计 HTTP 头。API 延迟已包含一次服务端验真与事务，不与单独的 verify_ms、db_ms 相加。每次测量后在计时区外仅清空当次实验专用申请表，使下一轮仍可测成功插入。普通 Merkle 对照仅本地运行，不发往 API。

@@ -80,6 +80,42 @@ async function run() {
         [0, 0, 0, 0, 0],
       );
     };
+    // Hold the old list until the user has already moved to job 18.
+    for (const page of [admin, app]) {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        "**/jobs",
+        async (route) => {
+          const response = await route.fetch();
+          await gate;
+          await route.fulfill({ response });
+        },
+        { times: 1 },
+      );
+      const started = page.waitForRequest("**/jobs");
+      await page.click("#refresh");
+      await started;
+      await page.selectOption("#jobs", "18");
+      if (page === admin) await status(page, /岗位 18/);
+      else await page.locator("#version").filter({ hasText: "岗位 18" }).waitFor();
+      const finished = page.waitForResponse("**/jobs");
+      release();
+      await (await finished).finished();
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      assert.equal(await page.inputValue("#jobs"), "18");
+      await page.selectOption("#jobs", "17");
+      if (page === admin) await status(page, /岗位 17/);
+      else await page.waitForSelector("#wallet:enabled");
+    }
+    console.log("PASS delayed list cannot overwrite applicant or recruiter selection");
     const first = requests.length;
     await ctx.setOffline(true);
     assert.equal(await app.evaluate(() => navigator.onLine), false);

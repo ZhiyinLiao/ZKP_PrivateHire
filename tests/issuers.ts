@@ -1,3 +1,4 @@
+import { publicSnapshot } from "../server/registry.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -141,4 +142,16 @@ test("depth 8 exports, offline verification, privacy and repeat safety", t => {
   rmSync(join(pub, "job.json"));
   assert.throws(() => seedDemo(base), /Incomplete/);
   assert.equal(read(sentinel), "personal");
+});
+
+test("registry rejects private fields and malformed public snapshots before export", () => {
+  const {work} = issueDemo(4);
+  assert.deepEqual(publicSnapshot(work, "work", 4), work);
+  for (const extra of ["s", "rw", "rc", "credentials", "attributes"]) {
+    assert.throws(() => publicSnapshot({...work, [extra]:"private"}, "work", 4));
+  }
+  assert.throws(() => publicSnapshot(work, "cert", 4));
+  assert.throws(() => publicSnapshot(work, "work", 8));
+  assert.throws(() => publicSnapshot({...work, snapshotId:""}, "work", 4));
+  assert.throws(() => publicSnapshot({...work, root:"01" as typeof work.root}, "work", 4));
 });

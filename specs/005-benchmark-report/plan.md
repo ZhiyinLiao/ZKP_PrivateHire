@@ -1,0 +1,2 @@
+# Implementation plan
+Use pinned snarkjs on Node with the existing v1 circuit and hash functions. Time each PLONK setup separately. Run paired trials serially with identical leaf order and a monotonic clock. Measure local HTTP and SQLite separately. Check both acceptance and a negative control. Regenerate statistics from recorded rows. Run the existing Chrome suite in an isolated source export. Keep generated secrets and setup files out of the submission per the constitution.

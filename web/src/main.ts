@@ -29,8 +29,10 @@ const message = (e: unknown) =>
   )[(e as Error).message] ?? "连接失败，请检查网络";
 const selector = el<HTMLSelectElement>("jobs");
 const statusText = (s: string) => text("status", s);
-async function list(preferred?: string) {
+async function list(preferred: string | undefined, isCurrent: () => boolean) {
   const jobs: JobConfig[] = await request("/jobs");
+  // A late refresh must never replace a newer selection.
+  if (!isCurrent()) return;
   selector.replaceChildren(...jobs.map((j) => new Option("岗位 " + j.J + " · " + j.t + " 个月起", j.J)));
   if (jobs.some((j) => j.J === preferred)) selector.value = preferred!;
   if (!jobs.length) selector.add(new Option("暂无开放岗位", ""));
@@ -48,7 +50,8 @@ async function recruiter() {
     el("rows").replaceChildren();
     text("count", "—");
     try {
-      const id = await list(preferred);
+      const id = await list(preferred, () => epoch === sequence);
+      if (epoch !== sequence) return;
       if (!id) {
         statusText("发布一个岗位开始收件");
         return;
@@ -67,7 +70,7 @@ async function recruiter() {
       text("count", String(rows.length));
       statusText("岗位 " + id + " · 已同步");
     } catch (e) {
-      statusText(message(e));
+      if (epoch === sequence) statusText(message(e));
     }
   }
   button("publish").onclick = async () => {
@@ -88,7 +91,7 @@ async function recruiter() {
     el("rows").replaceChildren();
     text("count", "—");
   };
-  await list();
+  await list(undefined, () => sequence === 0);
 }
 
 async function applicant() {
@@ -180,7 +183,7 @@ async function applicant() {
     text("version", "资格要求");
     const current = epoch;
     try {
-      const id = reload ? await list(previous) : previous;
+      const id = reload ? await list(previous, () => current === epoch) : previous;
       if (current !== epoch) return;
       if (!id) {
         text("rule", "暂无开放岗位");
@@ -239,6 +242,10 @@ async function applicant() {
   };
   send.onclick = async () => {
     if (!job || !body) return;
+    if (selector.value !== job.J) {
+      abort("岗位已切换，请刷新岗位");
+      return;
+    }
     const current = epoch;
     send.disabled = true;
     statusText("正在提交…");
@@ -262,9 +269,12 @@ async function applicant() {
   };
   selector.onchange = () => choose();
   button("refresh").onclick = () => choose(true);
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", (event) => {
     reset();
-    URL.revokeObjectURL(workerURL);
+    if (!event.persisted) URL.revokeObjectURL(workerURL);
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && workerURL && wasm && zkey) void choose(true);
   });
   const begin = performance.now();
   try {

@@ -2,11 +2,18 @@ import { build } from "esbuild";
 import { readFileSync, createReadStream } from "node:fs";
 import { resolve } from "node:path";
 import type { ServerResponse } from "node:http";
-import { artifacts, json } from "../scripts/artifacts.js";
+import { snapshots } from "./registry.js";
+import { artifacts } from "../scripts/artifacts.js";
 
 export async function site() {
   const { manifest, paths } = artifacts();
-  const pinned = { ...manifest, work: json("demo/work.json"), cert: json("demo/cert.json") };
+  const { depth, circuitId, sha256 } = manifest;
+  const pinned = {
+    depth,
+    circuitId,
+    sha256: { wasm: sha256.wasm, zkey: sha256.zkey },
+    ...snapshots(depth),
+  };
   await build({
     entryPoints: ["web/src/main.ts", "web/src/prover.worker.ts"],
     bundle: true,

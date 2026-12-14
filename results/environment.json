@@ -1,0 +1,144 @@
+{
+  "started": "2026-12-14T21:46:27.434Z",
+  "cpu": "Apple M2 Pro",
+  "logicalCpus": 10,
+  "ramBytes": 17179869184,
+  "os": "Darwin",
+  "release": "25.0.0",
+  "arch": "arm64",
+  "node": "v23.9.0",
+  "npm": "npm/10.9.2",
+  "dependencies": {
+    "@types/node": "22.20.8",
+    "@types/snarkjs": "0.7.9",
+    "circom2": "0.2.23",
+    "circomlib": "2.0.5",
+    "circomlibjs": "0.1.7",
+    "snarkjs": "0.8.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  },
+  "compiler": "circom2 npm package 0.2.23\ncircom compiler 2.2.3",
+  "lock": "1b4261030e880b1d0d5524ba78a1e2075e90d2d2e271c6be313325fbc5ffcb37",
+  "prover": "snarkjs fullProve singleThread, file inputs",
+  "timer": "performance.now (ms)",
+  "warmups": 3,
+  "trials": 30,
+  "credentials": 12,
+  "builds": [
+    {
+      "depth": 4,
+      "circuitId": "plonk-815311b99869bc622202f27c02a62bb5d91e3369ba5114f9c9df450f49e45a2e",
+      "order": [
+        "D",
+        "N"
+      ],
+      "sha256": {
+        "wasm": "7cd6d11ce9b6dc5553329d0f7dd40a083583f012f296bc0088f76b0517f996b5",
+        "zkey": "815311b99869bc622202f27c02a62bb5d91e3369ba5114f9c9df450f49e45a2e",
+        "vk": "58675efab782bf6c2878f8701b56c75038bfa703b2d76b585d1bda972c605454",
+        "r1cs": "bcc339b5b17e9e2da437d8551ce44ab3ef93a36e24c5a00f54325e4bfef44ce4",
+        "sym": "748741e3ba4b80929827a1362455d9038cd79d681940c8ded6bb8f7106378629"
+      },
+      "domain": 16384,
+      "options": [
+        "--r1cs",
+        "--wasm",
+        "--sym",
+        "--inspect",
+        "--O1"
+      ],
+      "parameters": {
+        "url": "https://circom.info/powersOfTau28_hez_final_16.ptau",
+        "blake2b": "6a6277a2f74e1073601b4f9fed6e1e55226917efb0f0db8a07d98ab01df1ccf43eb0e8c3159432acd4960e2f29fe84a4198501fa54c8dad9e43297453efec125",
+        "power": 16
+      },
+      "r1cs": 9909,
+      "gates": 13976,
+      "setup_ms": 1132.2038329999996,
+      "wasm_bytes": 5180352,
+      "zkey_bytes": 27724732,
+      "baseline_accepts_mixed": true,
+      "roots": [
+        "6174100070065422736648794971831431574571961849680190826586125818258946144970",
+        "15068502640372131546240469175350281331969844127906828278243385642614766769145"
+      ]
+    },
+    {
+      "depth": 8,
+      "circuitId": "plonk-560a2624dceff7ce2d776a26b180bf4c76b1bb26b27d97c65f6249addf1cd55e",
+      "order": [
+        "D",
+        "N"
+      ],
+      "sha256": {
+        "wasm": "dd2fdaf861be33d6bcf1ce8e6da52fba3980f431468dff8771da96189a60d52a",
+        "zkey": "560a2624dceff7ce2d776a26b180bf4c76b1bb26b27d97c65f6249addf1cd55e",
+        "vk": "7a0f7c8358617d086907555ec89f3df6f41455b39ecded93a3cd9ab9efbddf67",
+        "r1cs": "fd4d4dc005cffb57eadb69b35d7d79aded8469509e1d23cd47fa9fddf04106c1",
+        "sym": "a7904bc527d267fcfee397f474e24b9cd5d7d7971b9dfe4d142158bd53f896ff"
+      },
+      "domain": 32768,
+      "options": [
+        "--r1cs",
+        "--wasm",
+        "--sym",
+        "--inspect",
+        "--O1"
+      ],
+      "parameters": {
+        "url": "https://circom.info/powersOfTau28_hez_final_16.ptau",
+        "blake2b": "6a6277a2f74e1073601b4f9fed6e1e55226917efb0f0db8a07d98ab01df1ccf43eb0e8c3159432acd4960e2f29fe84a4198501fa54c8dad9e43297453efec125",
+        "power": 16
+      },
+      "r1cs": 14781,
+      "gates": 20216,
+      "setup_ms": 1832.1172500000002,
+      "wasm_bytes": 5432921,
+      "zkey_bytes": 55161084,
+      "baseline_accepts_mixed": true,
+      "roots": [
+        "19707922641253599575883620539828595667571651403671329801541311956909111622342",
+        "15709886242175600895957061395064183501866836023160575097275273493730951106165"
+      ]
+    },
+    {
+      "depth": 12,
+      "circuitId": "plonk-08abab07dd295829b7a83b62ac44475b1f86634fc62cd8572caf200401e124c6",
+      "order": [
+        "D",
+        "N"
+      ],
+      "sha256": {
+        "wasm": "d370bb67bada02df90b27d9ebb889148c73ad425b251eb00a1f95a4e1628660f",
+        "zkey": "08abab07dd295829b7a83b62ac44475b1f86634fc62cd8572caf200401e124c6",
+        "vk": "c15d3c355f5c59d7b0d6e6ca11be0d1858f8144e3376b727d7bb8302469a5e0a",
+        "r1cs": "08d75d90e6555e9dad7eacf85606eda3929897daffc3f9a19d18cc420c2177a5",
+        "sym": "d222f9d3d1cdafe9cb030f14207171fbf5bb3df4b0af82104b84b1c39e28b87d"
+      },
+      "domain": 32768,
+      "options": [
+        "--r1cs",
+        "--wasm",
+        "--sym",
+        "--inspect",
+        "--O1"
+      ],
+      "parameters": {
+        "url": "https://circom.info/powersOfTau28_hez_final_16.ptau",
+        "blake2b": "6a6277a2f74e1073601b4f9fed6e1e55226917efb0f0db8a07d98ab01df1ccf43eb0e8c3159432acd4960e2f29fe84a4198501fa54c8dad9e43297453efec125",
+        "power": 16
+      },
+      "r1cs": 19653,
+      "gates": 26456,
+      "setup_ms": 1866.0475000000001,
+      "wasm_bytes": 5453198,
+      "zkey_bytes": 55334460,
+      "baseline_accepts_mixed": true,
+      "roots": [
+        "18883151486602555249570474400523268452866474531737938459875393226235358513109",
+        "19783369605478429320601919017715284671238152817331887039232703462589380933358"
+      ]
+    }
+  ]
+}

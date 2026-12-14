@@ -2,7 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
-import { artifacts, json } from "../scripts/artifacts.js";
+import { publicSnapshot, snapshots } from "./registry.js";
+import { artifacts } from "../scripts/artifacts.js";
 import { digest } from "../shared/inputs.js";
 import { encodeField, parseField, type JobConfig } from "../shared/protocol.js";
 import { exact, validShape, verify } from "../shared/verify.js";
@@ -41,14 +42,21 @@ function field(x: unknown) {
   }
 }
 type Serve = (path: string, res: ServerResponse) => boolean;
-export function application(dbPath: string, token: string, serve?: Serve) {
+export function application(
+  dbPath: string,
+  token: string,
+  serve?: Serve,
+  measurement?: ReturnType<typeof snapshots> & { depth: number; transaction: (ms: number) => void },
+) {
   if (!token) throw Error("Missing admin token");
-  const { vk, manifest } = artifacts();
-  const work = json("demo/work.json"),
-    cert = json("demo/cert.json");
+  const { vk, manifest } = artifacts(measurement?.depth);
   const { depth, circuitId } = manifest;
-  if (work.type !== "work" || cert.type !== "cert" || work.depth !== depth || cert.depth !== depth)
-    throw Error("Registry mismatch");
+  const { work, cert } = measurement
+    ? {
+        work: publicSnapshot(measurement.work, "work", depth),
+        cert: publicSnapshot(measurement.cert, "cert", depth),
+      }
+    : snapshots(depth);
   const config = JSON.stringify({ work, cert, depth, circuitId });
   const key = JSON.stringify(vk);
   const id = createHash("sha256")
@@ -160,7 +168,10 @@ export function application(dbPath: string, token: string, serve?: Serve) {
         const job = current(J);
         requireOk(packet.publicSignals[0] === digest(job), 412, "stale");
         requireOk(await verify(job, vk, packet), 422, "invalid_proof");
-        return send(201, submit(job, packet.publicSignals[1]));
+        const started = performance.now();
+        const receipt = submit(job, packet.publicSignals[1]);
+        measurement?.transaction(performance.now() - started);
+        return send(201, receipt);
       }
       throw new HttpError(405, "method");
     } catch (e) {

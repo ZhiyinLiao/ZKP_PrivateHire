@@ -87,3 +87,18 @@
 - 最终 npm run test:e2e 退出 0，Chrome 158.0.8127.108。离线选择钱包、预检查、取消、真实证明、联网提交 201、同钱包重证重投 409、独立看板 1 行。离线实测 14.34 秒及 2,286 B，第二次 15.24 秒及 2,282 B。35 月、过期岗位、切换规则中断在途任务、篡改 N、损坏 WASM、直接读取钱包路径均按预期被拦截。检查请求、浏览器日志与持久化存储，所测流程无私有凭证外发或持久化。终端日志仅有工具信息、SQLite 实验性提示和验收结果。独立的助手分步演示见 docs/demo.md。
 - Stage 0–2 分别复测 2/2、45/45 与非法编码拒绝、4/4，Stage 3–6 的各脚本分别通过。npm run test:stages 为这些脚本的串行入口。npm run typecheck 与 git diff --check 通过。
 - 未实测物理内存耗尽、其他浏览器、生产部署或真实机构签发。浏览器只在预载后支持离线计算，联网才能提交。快照、应用代码和本地构建清单需可信。Stage 7 尚未执行，下一步是按第 6.2、6.3 节设计多深度重复测量及普通 Merkle 对照，保留原始数据。
+
+## 2026-12-14 · Stage 0–6 复查
+
+- 在 Chrome 中模拟岗位刷新请求延迟。修复前选择器显示 17，实际加载岗位 18。web/src/main.ts 现在在修改选项前检查请求是否过期，并在提交时复核选中岗位。tests/e2e.ts 新增申请页与招聘页乱序响应测试。还调整了从浏览器历史缓存返回时的 Worker 初始化，未单独验证各浏览器的缓存恢复行为。
+- 隔离副本使用虚构标记复现快照多余字段进入前端包的风险。server/registry.ts 由 server/site.ts 和 server/api.ts 共用，按公开结构校验快照；网页只接收构建清单中的必要项。相同异常快照现被拒绝。tests/issuers.ts 加入额外字段、类型、深度和编码负例。
+- npm run test:stages 退出 0，修复后另跑 npm run test:issuers（5/5）、npm run test:api、npm run typecheck 和 git diff --check。Chrome 158 断网生成 14.23 秒，无 HTTP 传输；重投 409。10 次并发一条入库。该次耗时只描述单次验收。
+- 截至提交 158f5a2 的实际目录，Stage 7 仍未完成。缺少 npm test、npm run bench、bench/、results/、docs/correctness.md 和 docs/report.md。当前回归入口为 npm run test:stages。
+
+## 2026-12-14 · Stage 7 · 已验收
+
+- [Spec Kit 005](specs/005-benchmark-report/spec.md) 记录目标、方案、数据格式、对照口径与任务。新增 bench/run.ts、baseline.ts、summary.ts，更新 scripts/build.ts、server/api.ts 与 package.json。新增 docs/report.md、docs/PrivateHire.pdf、docs/submission.md、docs/correctness.md 及 results 下的三份证据。
+- npm run bench 返回 0。单机 Apple M2 Pro，Node 23.9.0。三种深度各 3 次预热、30 次正式串行测量，99 对全部通过。深度 4/8/12 单线程证明中位数为 7.50/14.69/14.43 秒，独立验真 9.55/9.71/9.52 毫秒，普通路径验证 1.62/2.55/3.42 毫秒。三组基线都接受混合持有者路径。精确数字和设置成本见 results/summary.csv，构建证据见 results/environment.json。
+- npm run bench:summary -- --check 和独立 Python 复算确认 90 个正式样本全部八项中位数与 P95 一致。打包检查 56 个文件，排除了钱包、witness、数据库、开发环境、绝对路径与可重建的证明产物。交付 ZIP 和单页 PDF 放在仓库外同级 PrivateHire-Submission 目录。英文报告已渲染检查。
+- 解压 ZIP 到独立临时目录，从空依赖、无参数、无钱包状态实际执行 npm ci --registry=https://registry.npmjs.org --no-audit --no-fund、npm run bench:summary -- --check、npm run setup:demo、npm test，均返回 0。npm run dev 实测两页和岗位列表可访问后停止。npm run demo:mixed 生成负例。Chrome 158 离线首证 14.42 秒，2,281 字节，恢复联网后 201，再次生成后 409，招聘端仅 1 条，资格不足被本地拒绝。复查解压副本的 56 个交付文件与原 ZIP 完全一致。
+- 局限为单机测量、模拟签发、可信参数及前端。复现由助手在同一台机器独立目录完成，尚无外部评分者或其他平台复测。后续若更新协议或实现，重新运行实验并同步报告。
