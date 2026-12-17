@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { createHash, randomUUID } from "node:crypto";
+import { createHmac, createHash, randomUUID } from "node:crypto";
 import { publicSnapshot, snapshots } from "./registry.js";
 import { artifacts } from "../scripts/artifacts.js";
 import { digest } from "../shared/inputs.js";
@@ -46,10 +46,15 @@ export function application(
   dbPath: string,
   token: string,
   serve?: Serve,
-  measurement?: ReturnType<typeof snapshots> & { depth: number; transaction: (ms: number) => void },
+  measurement?: ReturnType<typeof snapshots> & {
+    depth: number;
+    transaction?: (ms: number) => void;
+    multi?: boolean;
+  },
+  sandbox?: ReturnType<typeof createServer>,
 ) {
   if (!token) throw Error("Missing admin token");
-  const { vk, manifest } = artifacts(measurement?.depth);
+  const { vk, manifest } = artifacts(measurement?.depth, measurement?.multi);
   const { depth, circuitId } = manifest;
   const { work, cert } = measurement
     ? {
@@ -74,7 +79,7 @@ export function application(
     requireOk(row.open && row.registry_id === id, 410, "closed");
     return JSON.parse(String(row.config)) as JobConfig;
   }
-  function submit(job: JobConfig, N: string) {
+  function submit(job: JobConfig, N: string, mask?: string) {
     db.exec("BEGIN IMMEDIATE");
     try {
       const live = current(job.J);
@@ -82,6 +87,9 @@ export function application(
       const ref = randomUUID();
       const result = insert.run(ref, job.E, job.J, N, new Date().toISOString());
       requireOk(result.changes === 1, 409, "duplicate");
+      db.prepare("INSERT INTO verified_rules VALUES(?,?,?)").run(ref, job.t, job.v);
+      if (mask !== undefined)
+        db.prepare("INSERT INTO disclosed_certificates VALUES(?,?)").run(ref, Number(mask));
       db.exec("COMMIT");
       return { id: ref };
     } catch (e) {
@@ -89,7 +97,14 @@ export function application(
       throw e;
     }
   }
+  const session = createHmac("sha256", token).update("PrivateHire/admin/v1").digest("hex");
+  const reports: { J: string; v: string; t: string; work: boolean; cert: boolean; time: string }[] = [];
   const server = createServer(async (req, res) => {
+    if (sandbox && (req.url?.startsWith("/certs/") || req.url?.startsWith("/admin/certs/"))) {
+      req.url = req.url.replace(/^\/certs\//, "/").replace(/^\/admin\/certs\//, "/admin/");
+      sandbox.emit("request", req, res);
+      return;
+    }
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     const send = (status: number, data: unknown) => {
@@ -97,9 +112,62 @@ export function application(
       res.end(JSON.stringify(data));
     };
     try {
-      const path = req.url?.split("?")[0] ?? "";
+      let path = req.url?.split("?")[0] ?? "";
       const method = req.method;
-      const admin = () => requireOk(req.headers.authorization === "Bearer " + token, 401, "unauthorized");
+      const scoped = path.startsWith("/admin/");
+      const signedIn =
+        scoped &&
+        req.headers["x-privatehire"] === "admin" &&
+        req.headers.cookie?.split(/; */).includes("ph_session=" + session);
+      const admin = () =>
+        requireOk(signedIn || req.headers.authorization === "Bearer " + token, 401, "unauthorized");
+      if (scoped) {
+        requireOk(req.headers["x-privatehire"] === "admin", 401);
+        if (path === "/admin/session" && method === "DELETE") {
+          res.setHeader("Set-Cookie", "ph_session=; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=0");
+          return send(200, { ok: true });
+        }
+        admin();
+        res.setHeader(
+          "Set-Cookie",
+          "ph_session=" + session + "; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=31536000",
+        );
+        if (path === "/admin/session" && method === "POST") return send(200, { ok: true });
+        const board = path.match(/^\/admin\/board\/([1-9][0-9]{0,76})$/);
+        if (board && method === "GET") {
+          const job = current(board[1]);
+          const rows = db
+            .prepare(
+              "SELECT a.id,a.created_at,r.threshold,r.version,c.mask FROM applications a LEFT JOIN disclosed_certificates c ON c.application_id=a.id LEFT JOIN verified_rules r ON a.id=r.application_id WHERE a.job_id=? ORDER BY a.rowid DESC",
+            )
+            .all(job.J);
+          return send(200, { rows, reports: reports.filter((r) => r.J === job.J) });
+        }
+        requireOk(path === "/admin/jobs" && method === "POST", 404);
+        path = "/jobs";
+      }
+      if (!measurement?.multi && path === "/demo/check" && method === "POST") {
+        const d = await body(req);
+        requireOk(
+          exact(d, ["J", "v", "work", "cert"]) &&
+            typeof d.J === "string" &&
+            typeof d.work === "boolean" &&
+            typeof d.cert === "boolean" &&
+            !(d.work && d.cert),
+        );
+        const job = current(d.J);
+        requireOk(job.v === d.v, 412);
+        reports.unshift({
+          J: job.J,
+          v: job.v,
+          t: job.t,
+          work: d.work,
+          cert: d.cert,
+          time: new Date().toISOString(),
+        });
+        if (reports.length > 50) reports.pop();
+        return send(201, { ok: true });
+      }
       if (method === "GET" && serve?.(path, res)) return;
       if (path === "/jobs" && method === "GET") {
         const rows = db
@@ -164,13 +232,13 @@ export function application(
       }
       if (match[2] && method === "POST") {
         const packet = await body(req);
-        requireOk(validShape(packet));
+        requireOk(validShape(packet, !!measurement?.multi));
         const job = current(J);
         requireOk(packet.publicSignals[0] === digest(job), 412, "stale");
         requireOk(await verify(job, vk, packet), 422, "invalid_proof");
         const started = performance.now();
-        const receipt = submit(job, packet.publicSignals[1]);
-        measurement?.transaction(performance.now() - started);
+        const receipt = submit(job, packet.publicSignals[1], packet.publicSignals[2]);
+        measurement?.transaction?.(performance.now() - started);
         return send(201, receipt);
       }
       throw new HttpError(405, "method");

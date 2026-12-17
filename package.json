@@ -8,12 +8,14 @@
     "test:protocol": "npm run typecheck && node --import tsx tests/protocol.ts",
     "seed:demo": "node --import tsx scripts/seed-demo.ts",
     "test:issuers": "npm run typecheck && node --import tsx tests/issuers.ts",
+    "build:certs": "node --import tsx scripts/build.ts --certificates",
     "build:zk": "node --import tsx scripts/build.ts",
     "test:circuit": "npm run typecheck && node --import tsx tests/circuit.ts",
     "prove": "node --import tsx wallet/cli.ts",
     "verify": "node --import tsx scripts/verify.ts",
     "test:wallet": "npm run typecheck && node --import tsx tests/wallet.ts",
     "test:api": "npm run typecheck && node --import tsx tests/api.ts",
+    "predev": "node --import tsx scripts/ensure-certs.ts",
     "dev": "node --import tsx server/dev.ts",
     "test:e2e": "npm run typecheck && node --import tsx tests/e2e.ts",
     "setup:demo": "npm run build:zk -- --depth 8 && npm run seed:demo",
@@ -21,7 +23,8 @@
     "demo:mixed": "node --import tsx scripts/mixed.ts",
     "test": "npm run test:stages",
     "bench": "node --import tsx bench/run.ts",
-    "bench:summary": "node --import tsx bench/summary.ts"
+    "bench:summary": "node --import tsx bench/summary.ts",
+    "test:certs": "npm run typecheck && node --import tsx scripts/ensure-certs.ts && node --import tsx tests/certificates.ts"
   },
   "dependencies": {
     "@types/node": "22.20.8",

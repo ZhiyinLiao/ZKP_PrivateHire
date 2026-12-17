@@ -1,3 +1,4 @@
+import { maskOf } from "../shared/certificates.js";
 import { plonk } from "snarkjs";
 import { inputs, signals } from "../shared/inputs.js";
 import type { Snapshot } from "../shared/merkle.js";
@@ -5,7 +6,7 @@ import { parseField, type JobConfig, type WalletRecord } from "../shared/protoco
 import { verifyWallet } from "./check.js";
 
 export type Trust = { work: Snapshot; cert: Snapshot; circuitId: string; depth: number };
-export function prepare(job: JobConfig, w: WalletRecord, trust: Trust) {
+export function prepare(job: JobConfig, w: WalletRecord, trust: Trust, reveal = "0") {
   if (!w?.workCredential || !w.certCredential) throw Error("缺少凭证");
   if (job.circuitId !== trust.circuitId || job.depth !== trust.depth) throw Error("电路版本不匹配");
   const { work, cert } = trust;
@@ -19,14 +20,21 @@ export function prepare(job: JobConfig, w: WalletRecord, trust: Trust) {
     !verifyWallet(w, work, cert)
   )
     throw Error("快照不一致或凭证不匹配");
-  const { a, z } = w.certCredential.attributes;
+  const { a, z, extra } = w.certCredential.attributes;
   if (
     parseField(job.t) > 65535n ||
     parseField(w.workCredential.attributes.m) < parseField(job.t) ||
-    (a !== "1" && z !== "1")
+    (extra === undefined && a !== "1" && z !== "1")
   )
     throw Error("资格不符");
-  return inputs(job, w);
+  const shown = parseField(reveal);
+  if (
+    shown > 31n ||
+    (extra === undefined && shown !== 0n) ||
+    Number(shown) & ~maskOf(w.certCredential.attributes)
+  )
+    throw Error("未持有所选证书");
+  return inputs(job, w, reveal);
 }
 export async function prove(
   job: JobConfig,
@@ -34,11 +42,13 @@ export async function prove(
   trust: Trust,
   wasm: string | Uint8Array,
   zkey: string | Uint8Array,
+  reveal = "0",
 ) {
-  const data = prepare(job, w, trust);
+  const data = prepare(job, w, trust, reveal);
   try {
     const result = await plonk.fullProve(data, wasm, zkey, undefined, undefined, { singleThread: true });
-    const expected = signals(job, w.s);
+    const expected: string[] = signals(job, w.s);
+    if (w.certCredential.attributes.extra !== undefined) expected.push(reveal);
     if (JSON.stringify(result.publicSignals) !== JSON.stringify(expected)) throw Error();
     return { proof: result.proof, publicSignals: result.publicSignals };
   } catch (e) {

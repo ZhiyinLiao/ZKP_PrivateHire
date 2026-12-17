@@ -47,7 +47,7 @@ async function run() {
     for (const J of ["18", "17"]) {
       await admin.fill("#jid", J);
       await admin.click("#publish");
-      await status(admin, new RegExp("岗位 " + J));
+      await status(admin, new RegExp("Job " + J));
     }
     assert.equal(await admin.innerText("#count"), "0");
     await app.goto(url);
@@ -56,10 +56,10 @@ async function run() {
     const wallet = async (name: string) => app.setInputFiles("#wallet", "local/demo/" + name + ".json");
     const generate = async () => {
       await wallet("alice");
-      await status(app, /检查通过/);
+      await status(app, /Checks passed/);
       await app.click("#generate");
       assert(await app.isDisabled("#generate"));
-      await status(app, /证明已生成/, 180000);
+      await status(app, /Proof ready/, 180000);
       const body = await app.innerText("#payload");
       assert(validShape(JSON.parse(body)));
       assert.equal(await app.innerText("#bytes"), Buffer.byteLength(body) + " B");
@@ -99,8 +99,8 @@ async function run() {
       await page.click("#refresh");
       await started;
       await page.selectOption("#jobs", "18");
-      if (page === admin) await status(page, /岗位 18/);
-      else await page.locator("#version").filter({ hasText: "岗位 18" }).waitFor();
+      if (page === admin) await status(page, /Job 18/);
+      else await page.locator("#version").filter({ hasText: "Job 18" }).waitFor();
       const finished = page.waitForResponse("**/jobs");
       release();
       await (await finished).finished();
@@ -112,7 +112,7 @@ async function run() {
       );
       assert.equal(await page.inputValue("#jobs"), "18");
       await page.selectOption("#jobs", "17");
-      if (page === admin) await status(page, /岗位 17/);
+      if (page === admin) await status(page, /Job 17/);
       else await page.waitForSelector("#wallet:enabled");
     }
     console.log("PASS delayed list cannot overwrite applicant or recruiter selection");
@@ -120,16 +120,26 @@ async function run() {
     await ctx.setOffline(true);
     assert.equal(await app.evaluate(() => navigator.onLine), false);
     await wallet("m35-10");
-    await status(app, /资格不符/);
+    await status(app, /Ineligible/);
     assert((await app.isDisabled("#submit")) && (await app.isDisabled("#generate")));
     assert.equal(db.prepare("SELECT count(*) AS n FROM applications").get()!.n, 0);
     await wallet("alice");
-    await status(app, /检查通过/);
+    await status(app, /Checks passed/);
     await app.click("#generate");
     await app.click("#cancel");
-    await status(app, /已取消/);
+    await status(app, /Cancelled/);
     assert(await app.isDisabled("#submit"));
+    await app.check("#demo");
     const body = await generate();
+    assert.equal(await app.textContent("#raw"), "");
+    await app.click("#reveal > summary");
+    await app.locator("#facts").filter({ hasText: "Experience" }).waitFor();
+    await app.click("#secret > summary");
+    await app.locator("#raw").filter({ hasText: "workCredential" }).waitFor();
+    assert.deepEqual(JSON.parse((await app.textContent("#raw"))!), json("local/demo/alice.json"));
+    await app.click("#reveal > summary");
+    await app.waitForFunction(() => !document.querySelector("#raw")?.textContent);
+    assert.equal(await app.textContent("#packets pre"), body);
     const transfers = () => requests.slice(first).filter((r) => !r.url.startsWith("blob:" + url + "/"));
     console.log(
       "Offline events",
@@ -148,13 +158,21 @@ async function run() {
       const res = await reply;
       assert.equal(res.status(), expected);
       assert.equal(res.request().postData(), content);
-      await status(app, expected === 201 ? /申请成功/ : /重复申请/);
+      await status(app, expected === 201 ? /Application accepted/ : /Duplicate application/);
     }
     await submit(201, body);
-    const second = await generate();
+    assert.match(await app.innerText("#packets"), /201/);
+    await app.click("#again");
+    await status(app, /Proof ready/, 180000);
+    const second = await app.innerText("#payload");
+    assert.deepEqual(await app.locator("#packets pre").allTextContents(), [body, second]);
+    assert.match(await app.innerText("#summary"), /match/);
+    assert((await app.locator("#fields .changed").count()) > 0);
     assert.notEqual(second, body);
     assert.deepEqual(JSON.parse(second).publicSignals, JSON.parse(body).publicSignals);
     await submit(409, second);
+    assert.match(await app.innerText("#packets"), /409/);
+    await app.screenshot({ path: dir + "/compare.png", fullPage: true });
     const traffic = transfers();
     assert.equal(traffic.length, 2);
     for (const r of traffic) {
@@ -183,10 +201,32 @@ async function run() {
     await admin.locator("#count").filter({ hasText: "1" }).waitFor();
     assert.equal(await admin.locator("#rows tr").count(), 1);
     assert.equal(await admin.locator("#rows td").count(), 3);
-    assert.equal(await admin.locator("#rows td").nth(1).innerText(), "已验证");
+    assert.match(await admin.locator("#rows td").nth(1).innerText(), /Verified.*36 months.*AWS or Azure/s);
+    await admin.reload();
+    await status(admin, /Job 17/);
+    assert.equal(await admin.innerText("#count"), "1");
+    await wallet("m35-10");
+    await status(app, /Ineligible/);
+    assert.match(await app.innerText("#reason"), /Fail.*Pass/);
+    await app.click("#share");
+    await status(app, /Results shared/);
+    await wallet("m36-00");
+    await status(app, /Ineligible/);
+    await app.click("#share");
+    await status(app, /Results shared/);
+    await admin.click("#refresh");
+    await admin.locator("#reports p").nth(1).waitFor();
+    assert.match(await admin.innerText("#reports"), /Experience ≥ 36 months ✓ Pass.*Azure ✗ Fail/);
+    assert.equal(await admin.innerText("#count"), "1");
     await admin.screenshot({ path: dir + "/admin.png", fullPage: true });
+    await admin.click("#logout");
+    await status(admin, /forgotten/);
+    await admin.reload();
+    await status(admin, /token/);
+    assert.equal(await admin.locator("#rows tr").count(), 0);
     console.log("PASS exact request bodies, separate admin session, 201/409, one verified row");
     await app.selectOption("#jobs", "18");
+    assert.equal(await app.textContent("#packets"), "");
     assert(await app.isDisabled("#submit"));
     assert(!(await app.innerText("#payload")).includes("publicSignals"));
     const packet = JSON.parse(body);
@@ -197,7 +237,7 @@ async function run() {
     assert.equal((await ctx.request.get(url + "/local/demo/alice.json")).status(), 404);
     await app.waitForFunction(() => !document.querySelector<HTMLInputElement>("#wallet")!.disabled);
     await wallet("alice");
-    await status(app, /检查通过/);
+    await status(app, /Checks passed/);
     await app.click("#generate");
     const patch = await admin.request.patch(url + "/jobs/18", {
       headers: { Authorization: "Bearer e2e-only" },
@@ -208,11 +248,11 @@ async function run() {
     await app.locator("#version").filter({ hasText: "v2" }).waitFor();
     assert(await app.isDisabled("#submit"));
     await wallet("alice");
-    await status(app, /资格不符/);
+    await status(app, /Ineligible/);
     console.log("PASS updated policy cancels pending proof and rechecks threshold");
     await app.route("**/zk/wasm", (r) => r.fulfill({ body: "corrupt" }));
     await app.reload();
-    await status(app, /资源校验失败/);
+    await status(app, /Asset integrity check failed/);
     assert(await app.isDisabled("#wallet"));
     console.log("PASS switch, stale proof, tampered N, private path denied, corrupted WASM blocked");
   } finally {

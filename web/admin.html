@@ -1,61 +1,80 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>PrivateHire · 招聘管理</title>
+    <title>PrivateHire · Recruiter dashboard</title>
     <link rel="stylesheet" href="/app.css" />
     <link rel="icon" href="data:," />
   </head>
   <body>
     <header>
-      <a class="brand" href="/"><i>◇</i> PrivateHire</a>
-      <nav><a href="/">匿名申请</a><a href="/admin" aria-current="page">招聘管理</a></nav>
+      <a class="brand" href="./"><i>◇</i> PrivateHire</a>
+      <nav><a href="./">Apply</a><a href="./admin" aria-current="page">Recruiter</a></nav>
     </header>
     <main>
       <small>PRIVATEHIRE &nbsp; / &nbsp; RECRUITER</small>
-      <h1>招聘管理</h1>
-      <p>发布岗位要求，查看已通过零知识证明验证的匿名申请。</p>
+      <h1>Recruiter dashboard</h1>
+      <p>Post jobs and review applications verified with zero-knowledge proofs.</p>
+      <a class="switcher" id="switcher" href="/certs/admin">Try selective disclosure →</a>
       <div class="layout admin">
         <section>
-          <h2>发布岗位</h2>
+          <h2>Post job</h2>
           <label
-            >管理员令牌<input
+            >Admin token<input
               id="token"
               type="password"
               autocomplete="off"
-              placeholder="输入本地服务的管理员令牌"
+              placeholder="Paste the token from your terminal"
           /></label>
-          <label>岗位编号<input id="jid" inputmode="numeric" value="17" /></label>
-          <label>最低工龄（月）<input id="months" inputmode="numeric" value="36" /></label>
-          <p>认证要求 · AWS 或 Azure</p>
-          <button id="publish">发布岗位</button>
+          <button id="login">Sign in and remember this browser</button>
+          <p id="sessionHint" class="hint">
+            Use a private device. This browser will remember your session.
+          </p>
+          <button id="logout" class="link">Sign out and forget this session</button>
+          <label>Job ID<input id="jid" inputmode="numeric" value="17" /></label>
+          <label>Minimum experience (months)<input id="months" inputmode="numeric" value="36" /></label>
+          <p id="certRule">Required certification · AWS or Azure</p>
+          <button id="publish">Post job</button>
         </section>
         <section>
           <div class="row">
-            <h2>匿名申请</h2>
-            <button class="link" id="refresh">↻ 刷新看板</button>
+            <h2>Applications</h2>
+            <button class="link" id="refresh">↻ Refresh</button>
           </div>
-          <select id="jobs" aria-label="选择岗位"></select>
-          <div class="total"><strong id="count">—</strong> 条有效记录</div>
+          <select id="jobs" aria-label="Choose a job"></select>
+          <div class="total"><strong id="count">—</strong> verified applications</div>
           <div class="scroll">
             <table>
               <thead>
                 <tr>
-                  <th>申请编号</th>
-                  <th>状态</th>
-                  <th>申请时间</th>
+                  <th>Application ID</th>
+                  <th>Verified at submission</th>
+                  <th>Submitted</th>
                 </tr>
               </thead>
               <tbody id="rows"></tbody>
             </table>
           </div>
+          <p id="required" class="hint">
+            Applicants must meet both requirements. The proof hides exact experience and which certification
+            qualifies.
+          </p>
+          <div id="unverified">
+            <h3>Demo · Failed local checks</h3>
+            <p class="hint">
+              Applicants shared these results voluntarily. They are unverified, excluded from the count and
+              cleared on restart.
+            </p>
+            <div id="reports"></div>
+          </div>
         </section>
       </div>
       <footer>
-        <b id="status" role="status">输入管理员令牌后发布或刷新</b><span>仅显示已验证的申请</span>
+        <b id="status" role="status">Sign in to post a job or refresh results.</b
+        ><span>Rules apply as of submission.</span>
       </footer>
     </main>
-    <script type="module" src="/main.js"></script>
+    <script type="module" src="./main.js"></script>
   </body>
 </html>

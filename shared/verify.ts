@@ -13,11 +13,12 @@ export function exact(obj: unknown, keys: string[]) {
 }
 const points = ["A", "B", "C", "Z", "T1", "T2", "T3", "Wxi", "Wxiw"];
 const scalars = ["eval_a", "eval_b", "eval_c", "eval_s1", "eval_s2", "eval_zw"];
-export function validShape(value: any): boolean {
+export function validShape(value: any, multi = false): boolean {
   try {
     if (!exact(value, ["proof", "publicSignals"])) return false;
     const { proof: p, publicSignals: s } = value;
-    if (!Array.isArray(s) || s.length !== 2) return false;
+    if (!Array.isArray(s) || s.length !== (multi ? 3 : 2)) return false;
+    if (multi && parseField(s[2]) > 31n) return false;
     parseField(s[0]);
     parseField(s[1]);
     if (
@@ -38,7 +39,7 @@ export function validShape(value: any): boolean {
   }
 }
 export async function verify(job: JobConfig, vk: any, packet: any) {
-  if (!validShape(packet) || packet.publicSignals[0] !== digest(job)) return false;
+  if (!validShape(packet, vk.nPublic === 3) || packet.publicSignals[0] !== digest(job)) return false;
   try {
     return await plonk.verify(vk, packet.publicSignals, packet.proof);
   } catch {

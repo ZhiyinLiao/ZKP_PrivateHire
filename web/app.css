@@ -276,3 +276,263 @@ td:first-child {
     height: 190px;
   }
 }
+[hidden] {
+  display: none !important;
+}
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--green);
+  cursor: pointer;
+}
+.mode input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--green);
+}
+#comparison {
+  margin-top: 20px;
+  scroll-margin: 16px;
+}
+.pane {
+  min-width: 0;
+  background: #f3f7f5;
+  border-radius: 12px;
+  padding: 16px;
+}
+.pane h3 {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+#comparison summary {
+  cursor: pointer;
+  color: var(--green);
+  padding: 8px 0;
+  font-weight: 600;
+}
+#comparison pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  height: auto;
+  max-height: 260px;
+}
+#summary {
+  margin: 14px 0;
+}
+.compareRow {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) repeat(2, minmax(0, 2fr)) 72px;
+  gap: 6px;
+  padding: 8px;
+  font-size: 14px;
+}
+#fields summary {
+  display: block;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.compareRow code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compareRow.changed {
+  color: #934612;
+  background: #fff6ea;
+}
+#fields details[open] code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#fields details[open] .short,
+#fields details:not([open]) .long {
+  display: none;
+}
+.admin {
+  grid-template-columns: minmax(250px, 1fr) minmax(0, 2fr);
+}
+#rows td {
+  white-space: pre-line;
+}
+#rows td:first-child {
+  overflow-wrap: anywhere;
+  max-width: 155px;
+}
+#rows td:nth-child(2) {
+  color: var(--green);
+  font-weight: 600;
+  min-width: 160px;
+}
+#reports p,
+#failure {
+  padding: 12px;
+  background: #fff5e8;
+  color: #823e12;
+  white-space: pre-line;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+@media (max-width: 790px) {
+  .admin {
+    grid-template-columns: 1fr;
+  }
+}
+.switcher {
+  display: inline-block;
+  background: #dff5ea;
+  color: var(--green);
+  border-radius: 10px;
+  margin-top: 14px;
+  padding: 9px 15px;
+}
+#picker {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  margin: 16px 0;
+  padding: 14px;
+  min-width: 0;
+}
+#picker legend {
+  color: var(--muted);
+  font-size: 13px;
+}
+#picker select {
+  width: auto;
+  margin: 0 6px 16px;
+}
+#choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+#choices .mode {
+  border: 1px solid var(--border);
+  padding: 8px;
+  border-radius: 9px;
+  font-size: 14px;
+  margin: 0;
+}
+#choices label:has(:checked) {
+  background: #e5f7ed;
+  border-color: var(--green);
+}
+#choices input {
+  padding: 0;
+}
+#claims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#claims .mode {
+  border: 1px solid var(--border);
+  padding: 8px;
+  border-radius: 9px;
+  font-size: 14px;
+  margin: 0;
+}
+#claims label:has(:checked) {
+  background: #e5f7ed;
+  border-color: var(--green);
+}
+#claims label:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+#pack {
+  margin-bottom: 6px;
+}
+#picker h3 {
+  margin: 10px 0;
+  font-size: 15px;
+}
+
+#claimPreview {
+  padding: 12px;
+  background: #e5f7ed;
+  color: var(--green);
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+#facts {
+  font-size: 18px;
+}
+#publicInfo {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--green);
+}
+@media (max-width: 560px) {
+  h1 {
+    font-size: 26px;
+    line-height: 1.2;
+    margin: 12px 0;
+  }
+  .row,
+  footer,
+  .line {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .compareRow {
+    font-size: 12px;
+    grid-template-columns: 68px repeat(2, minmax(0, 1fr)) 55px;
+    padding: 5px 0;
+  }
+  #picker {
+    padding: 10px;
+  }
+  input[type="file"] {
+    max-width: 100%;
+    min-width: 0;
+  }
+  section,
+  .layout > * {
+    min-width: 0;
+  }
+  .pane h3 {
+    font-size: 15px;
+  }
+}
+.fileControl {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border: 1px dashed #8fb1a3;
+  border-radius: 9px;
+  cursor: pointer;
+  flex-wrap: wrap;
+  font-size: 14px;
+  margin: 10px 0;
+}
+.fileControl input[type="file"] {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.fileControl b {
+  background: #e7f3ed;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: #145943;
+}
+.fileControl span {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.fileControl:focus-within {
+  outline: 2px solid var(--green);
+}
+.fileControl:has(:disabled) {
+  opacity: 0.55;
+}

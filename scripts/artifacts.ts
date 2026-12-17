@@ -12,12 +12,12 @@ export const files = {
   r1cs: "Eligibility.r1cs",
   sym: "Eligibility.sym",
 };
-export function artifacts(depth = 8) {
-  const dir = "build/d" + depth + "/";
+export function artifacts(depth = 8, multi = false) {
+  const dir = multi ? "build/multi/" : "build/d" + depth + "/";
   const manifest = json(dir + "manifest.json");
   const paths = { ...files };
   assert.equal(manifest.depth, depth);
-  assert.deepEqual(manifest.order, ["D", "N"]);
+  assert.deepEqual(manifest.order, multi ? ["D", "N", "M"] : ["D", "N"]);
   for (const k of Object.keys(files) as (keyof typeof files)[]) {
     paths[k] = dir + files[k];
     assert.equal(hash(paths[k]), manifest.sha256[k], "Invalid " + k);

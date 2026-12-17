@@ -1,6 +1,7 @@
 import { verifyPath, type Snapshot } from "../shared/merkle.js";
 import {
   certLeaf,
+  expandedLeaf,
   commitment,
   encodeField,
   parseField,
@@ -40,9 +41,15 @@ export function verifyWallet(wallet: WalletRecord, work: Snapshot, cert: Snapsho
     const a = parseField(c.attributes.a);
     const z = parseField(c.attributes.z);
     if (m > 65535n || a > 1n || z > 1n) return false;
+    const extra = c.attributes.extra;
+    if (extra !== undefined && parseField(extra) > 7n) return false;
+    const leaf =
+      extra === undefined
+        ? certLeaf(parseField(cert.issuerId), parseField(Bc), a, z)
+        : expandedLeaf(parseField(cert.issuerId), parseField(Bc), a, z, parseField(extra));
     return (
       verifyPath(workLeaf(parseField(work.issuerId), parseField(Bw), m), w, work) &&
-      verifyPath(certLeaf(parseField(cert.issuerId), parseField(Bc), a, z), c, cert)
+      verifyPath(leaf, c, cert)
     );
   } catch {
     return false;

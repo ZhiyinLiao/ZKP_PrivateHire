@@ -1,45 +1,89 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>PrivateHire · 匿名申请</title>
+    <title>PrivateHire · Anonymous application</title>
     <link rel="stylesheet" href="/app.css" />
     <link rel="icon" href="data:," />
   </head>
   <body>
     <header>
-      <a class="brand" href="/"><i>◇</i> PrivateHire</a>
-      <nav><a aria-current="page" href="/">匿名申请</a><a href="/admin">招聘管理</a></nav>
+      <a class="brand" href="./"><i>◇</i> PrivateHire</a>
+      <nav><a aria-current="page" href="./">Apply</a><a href="./admin">Recruiter</a></nav>
     </header>
     <main>
       <small>PRIVATEHIRE &nbsp; / &nbsp; APPLICANT</small>
-      <h1>匿名申请</h1>
-      <p>在本机证明你符合岗位要求。招聘方只收到一份证明和两个公开值。</p>
+      <h1>Anonymous application</h1>
+      <p>Prove eligibility locally. The recruiter receives a proof and two public values.</p>
+      <a class="switcher" id="switcher" href="/certs/">Try selective disclosure →</a>
       <div class="layout">
         <section>
           <div class="row">
-            <h2>岗位要求</h2>
-            <button class="link" id="refresh" disabled>↻ 刷新岗位</button>
+            <h2>Job requirements</h2>
+            <button class="link" id="refresh" disabled>↻ Refresh jobs</button>
           </div>
-          <select id="jobs" aria-label="选择岗位">
-            <option>正在加载…</option>
+          <select id="jobs" aria-label="Choose a job">
+            <option>Loading…</option>
           </select>
           <article>
-            <small id="version">资格要求</small><strong id="rule">正在加载岗位</strong
-            ><span>持有 AWS 或 Azure 认证</span>
+            <small id="version">Eligibility</small><strong id="rule">Loading job</strong
+            ><span id="certRule">AWS or Azure certification required</span>
           </article>
-          <h2>本地钱包</h2>
-          <label class="upload"
-            >选择钱包 JSON<input type="file" id="wallet" accept=".json" disabled autocomplete="off"
-          /></label>
-          <div class="line"><span>凭证与资格</span><b id="check">尚未检查</b></div>
-          <div class="actions">
-            <button id="generate" disabled>生成证明</button
-            ><button class="secondary" id="cancel" disabled>取消</button>
+          <h2 id="walletTitle">Local wallet</h2>
+          <fieldset hidden disabled id="picker">
+            <legend>Simulated applicant · Local demo only</legend>
+            <label class="fileControl"
+              ><input type="file" id="pack" accept=".json" autocomplete="off" /><b>Load sample wallets</b
+              ><span id="packName">No file selected</span></label
+            >
+            <p class="hint">
+              Select local/certificate-samples-v2.json. Each combination of experience and credentials uses
+              a different wallet.
+            </p>
+            <label
+              >Experience<select id="experience">
+                <option>35</option>
+                <option selected>36</option>
+                <option>42</option>
+              </select>
+              months</label
+            >
+            <div class="row">
+              <b id="selectedCount">Credentials held · 0</b
+              ><button class="link" id="none">Clear all</button>
+            </div>
+            <div id="choices"></div>
+            <h3>Which credentials will you disclose?</h3>
+            <div id="claims"></div>
+            <p class="hint" id="disclosure">You can apply without disclosing any credentials.</p>
+            <button id="applySample">Check eligibility</button>
+          </fieldset>
+          <label class="mode"
+            ><input type="checkbox" id="demo" disabled autocomplete="off" /> Compare two proofs from the
+            same wallet</label
+          >
+          <label class="fileControl"
+            ><input type="file" id="wallet" accept=".json" disabled autocomplete="off" /><b
+              >Select wallet JSON</b
+            ><span id="walletName">No file selected</span></label
+          >
+          <div class="line"><span>Eligibility</span><b id="check">Not checked</b></div>
+          <div id="failure" hidden>
+            <p id="reason"></p>
+            <button id="share">Share both results with the recruiter</button>
+            <p class="hint" id="shareHint">
+              Sharing sends the job ID, policy version and both pass or fail results. This can reveal
+              eligibility information. It does not submit an application.
+            </p>
           </div>
-          <p class="hint">
-            钱包、工龄、证书类型与路径只在本机处理。生成后会释放钱包，重新生成时请再次选择文件。
+          <div class="actions">
+            <button id="generate" disabled>Generate proof</button
+            ><button class="secondary" id="cancel" disabled>Cancel</button>
+          </div>
+          <p id="walletHint" class="hint">
+            The wallet stays on this device. Comparison mode keeps a copy in memory until cleared. Use
+            synthetic data only.
           </p>
         </section>
         <section class="inspect">
@@ -47,18 +91,60 @@
             <h2>Proof Inspector</h2>
             <small id="bytes">—</small>
           </div>
-          <p>实际提交内容 · PLONK 证明、岗位摘要 D、岗位防重标识 N</p>
-          <pre id="payload" tabindex="0">生成后可检查完整 JSON</pre>
-          <div class="line"><span>资源加载</span><b id="load">—</b></div>
-          <div class="line"><span>本地证明</span><b id="elapsed">—</b></div>
-          <button id="submit" disabled>提交申请 ↗</button>
-          <p class="hint">确认内容后再联网提交。同一钱包在同一岗位只能成功申请一次。</p>
+          <p id="preview">PLONK proof · Job digest D · Nullifier N</p>
+          <p id="claimPreview" hidden></p>
+          <pre id="payload" tabindex="0">The full JSON request will appear here.</pre>
+          <div class="line"><span>Load time</span><b id="load">—</b></div>
+          <div class="line"><span>Proving time</span><b id="elapsed">—</b></div>
+          <button id="submit" disabled>Submit application ↗</button>
+          <p class="hint">
+            Review the payload before submitting online. Each wallet can apply once per job.
+          </p>
         </section>
       </div>
       <footer>
-        <b role="status" id="status">正在加载证明资源…</b><span id="resource">校验 WASM 与证明密钥中</span>
+        <b role="status" id="status">Loading proving assets…</b
+        ><span id="resource">Checking WASM and proving key</span>
       </footer>
+      <section hidden id="comparison">
+        <div class="row">
+          <h2>What does the recruiter learn?</h2>
+          <button class="link" id="clearDemo">Clear demo</button>
+        </div>
+        <div class="layout">
+          <div class="pane">
+            <small>01 &nbsp; On this device</small>
+            <h3>Applicant wallet</h3>
+            <details id="reveal">
+              <summary>Show experience and credentials</summary>
+              <strong id="facts"></strong>
+              <details id="secret">
+                <summary>Show private JSON (do not project)</summary>
+                <pre id="raw"></pre>
+              </details>
+            </details>
+          </div>
+          <div class="pane">
+            <small>02 &nbsp; Recruiter server</small>
+            <h3 id="endpoint"></h3>
+            <p id="publicInfo">proof + publicSignals [D, N]</p>
+            <div id="packets"></div>
+          </div>
+        </div>
+        <small>03 &nbsp; Same wallet · Same job</small>
+        <button id="again">Generate a second proof</button>
+        <p id="summary" aria-live="polite"></p>
+        <div id="diff" hidden>
+          <div class="compareRow"><b>Field</b><b>Proof 1</b><b>Proof 2</b><b>Result</b></div>
+          <div id="fields"></div>
+          <p class="hint">
+            Expand a row to inspect its values. D binds the policy and N prevents repeat applications. PLONK
+            uses fresh randomness. This comparison illustrates randomization but cannot establish zero
+            knowledge on its own.
+          </p>
+        </div>
+      </section>
     </main>
-    <script type="module" src="/main.js"></script>
+    <script type="module" src="./main.js"></script>
   </body>
 </html>

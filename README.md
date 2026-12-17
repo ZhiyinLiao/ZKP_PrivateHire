@@ -1,6 +1,13 @@
 # PrivateHire
 
-申请人在浏览器本地证明两份凭证属于同一秘密持有者，满足工龄和 AWS 或 Azure 认证要求。招聘端只接收 PLONK 证明与两个公开值，独立验真、按岗位防重，并展示匿名记录。
+PrivateHire 在浏览器中生成 PLONK 证明，由招聘端独立验真并按岗位防重。两个演示共用钱包持有者绑定逻辑，使用独立的电路、密钥和数据库。
+
+| 演示 | 资格条件 | 公开信号 |
+| --- | --- | --- |
+| [选择性披露](docs/submission.md#optional-certificates-demo) · `/certs/` | 岗位 101 要求工龄至少 36 个月，申请人可以从五类证书中自选披露，也可以不披露 | 岗位摘要 D、岗位防重标识 N、披露掩码 M |
+| [原版](docs/submission.md#original-experiment) · `/` | 工龄达标，且持有 AWS 或 Azure 证书 | D、N |
+
+[English setup and walkthrough](docs/submission.md) · [Selective disclosure circuit](circuits/Certificates.circom) · [Tests](tests/certificates.ts)
 
 ## 快速启动与验收
 
@@ -12,7 +19,9 @@ npm run setup:demo
 npm run dev
 ```
 
-准备好构建和演示数据后，可直接使用 `npm run dev`。在 [招聘管理](http://127.0.0.1:4173/admin) 用终端显示的令牌发布新岗位，在另一个独立浏览器会话打开 [匿名申请](http://127.0.0.1:4173/)，等待资源就绪，选择 local/demo/alice.json。先生成、检查，再提交。首次启动没有预发布岗位。
+**复现选择性披露实验**  首次运行 `npm run dev` 会构建扩展电路，并在本机生成模拟钱包。打开[选择性披露页面](http://127.0.0.1:4173/certs/)，载入 `local/certificate-samples-v2.json`。选择 36 个月和 AWS、Azure、Google Cloud 三种证书，仅披露 AWS 和 Google Cloud（M = 5）。在[招聘看板](http://127.0.0.1:4173/certs/admin)查看结果。钱包样例含私密信息，请勿上传。完成 `setup:demo` 后，运行 `npm run test:certs` 可单独验证新版。
+
+**原版实验**  在 [招聘管理](http://127.0.0.1:4173/admin) 用终端显示的令牌发布新岗位，在另一个独立浏览器会话打开 [匿名申请](http://127.0.0.1:4173/)，等待资源就绪，选择 local/demo/alice.json。先生成、检查，再提交。原版首次启动没有预发布岗位。
 
 - [分步演示和浏览器离线验收](docs/demo.md)
 - [Stage 3–6 规格](specs/004-private-applications/spec.md) · [接口契约](specs/004-private-applications/contracts/http.md) · [进度记录](PROGRESS.md)
@@ -103,7 +112,7 @@ npm run verify -- demo/job.json build/d8/verification_key.json out/first.json
 
 ## Stage 7 · 实验、简报与验收
 
-- [一页英文报告](docs/PrivateHire.pdf) · [Markdown 源文](docs/report.md) · [正确性矩阵](docs/correctness.md) · [提交版说明](docs/submission.md)
+- [原版电路的英文基准报告](docs/PrivateHire.pdf) · [Markdown 源文](docs/report.md) · [正确性矩阵](docs/correctness.md) · [提交版说明](docs/submission.md)
 - 已执行的原始测量见 [raw.csv](results/raw.csv)、[environment.json](results/environment.json) 和 [summary.csv](results/summary.csv)。安装依赖后运行 `npm run bench:summary -- --check` 可直接校验，无需重新生成证明。
 - 完整功能验收依次执行 `npm ci --registry=https://registry.npmjs.org`、`npm run setup:demo`、`npm test`。复测浏览器需要安装 Google Chrome。页面演示另运行 `npm run dev`。
 - 重跑性能实验在单独的干净副本执行 `npm run bench`。它会重新构建三个深度、启用本机临时服务与独立数据库、备份旧数据至 build/bench-*/ 后重新写入 results/。不要同时跑其他重负载任务。本机完整一轮约 21 分钟。计算摘要使用每组 30 个正式样本，剔除 3 个预热样本，P95 取升序第 29 项。失败样本不能被当成有效测量。

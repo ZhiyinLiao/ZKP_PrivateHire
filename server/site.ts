@@ -5,22 +5,23 @@ import type { ServerResponse } from "node:http";
 import { snapshots } from "./registry.js";
 import { artifacts } from "../scripts/artifacts.js";
 
-export async function site() {
-  const { manifest, paths } = artifacts();
+export async function site(pack?: ReturnType<typeof snapshots>) {
+  const { manifest, paths } = artifacts(8, !!pack);
   const { depth, circuitId, sha256 } = manifest;
   const pinned = {
     depth,
     circuitId,
     sha256: { wasm: sha256.wasm, zkey: sha256.zkey },
-    ...snapshots(depth),
+    ...(pack ? { work: pack.work, cert: pack.cert } : snapshots(depth)),
   };
+  const outdir = pack ? "build/web-certs" : "build/web";
   await build({
     entryPoints: ["web/src/main.ts", "web/src/prover.worker.ts"],
     bundle: true,
     format: "esm",
     target: "es2022",
     platform: "browser",
-    outdir: "build/web",
+    outdir,
     minify: true,
     alias: { circomlibjs: resolve("node_modules/circomlibjs/src/poseidon_wasm.js") },
     define: { __PINNED__: JSON.stringify(pinned) },
@@ -29,8 +30,8 @@ export async function site() {
     ["/", ["web/index.html", "text/html; charset=utf-8"]],
     ["/admin", ["web/admin.html", "text/html; charset=utf-8"]],
     ["/app.css", ["web/app.css", "text/css"]],
-    ["/main.js", ["build/web/main.js", "text/javascript"]],
-    ["/worker.js", ["build/web/prover.worker.js", "text/javascript"]],
+    ["/main.js", [outdir + "/main.js", "text/javascript"]],
+    ["/worker.js", [outdir + "/prover.worker.js", "text/javascript"]],
     ["/zk/wasm", [paths.wasm, "application/wasm"]],
     ["/zk/zkey", [paths.zkey, "application/octet-stream"]],
   ]);

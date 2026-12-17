@@ -23,7 +23,7 @@ export interface WalletRecord {
   rw: Decimal;
   rc: Decimal;
   workCredential: Credential<{ m: Decimal }>;
-  certCredential: Credential<{ a: "0" | "1"; z: "0" | "1" }>;
+  certCredential: Credential<import("./certificates.js").Certifications>;
 }
 export interface Application {
   proof: PlonkProof;
@@ -58,6 +58,8 @@ export const workLeaf = (Iw: bigint, Bw: bigint, m: bigint) =>
   hash(TAG.work, Iw, FORMAT_VERSION, Bw, m);
 export const certLeaf = (Ic: bigint, Bc: bigint, a: bigint, z: bigint) =>
   hash(TAG.cert, Ic, FORMAT_VERSION, Bc, a, z);
+export const expandedLeaf=(issuer:bigint, commitment:bigint,a:bigint,z:bigint,extra:bigint)=>
+ hash(TAG.cert,issuer,2n,commitment,a,z,extra);
 export const emptyLeaf = () => hash(TAG.empty, 0n);
 export const nodeHash = (left: bigint, right: bigint) => hash(TAG.node, left, right);
 export const jobDigest = ({ E, J, v, Iw, Ic, Rw, Rc, t }: JobFields<bigint>) =>
