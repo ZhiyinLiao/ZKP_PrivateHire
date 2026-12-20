@@ -1,6 +1,6 @@
 # PrivateHire
 
-**[Read the final project report (PDF, 3 pages)](docs/PrivateHire-Final-Report.pdf)**
+**[Read the project report](docs/PrivateHire-Final-Report.pdf)**
 
 *PrivateHire: Proving Job Eligibility in Zero Knowledge* · Yale CPSC 5410 · Zhiyin Liao
 
