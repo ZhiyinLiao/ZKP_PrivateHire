@@ -1,86 +1,57 @@
-# PrivateHire · 现场验收
+# PrivateHire demo guide
 
-以 36 个月及 AWS 或 Azure 认证为例。只使用虚构钱包。演示服务绑定本机，申请人和招聘方分别使用两个浏览器会话。
+Use synthetic wallets only. Follow the [setup instructions](../README.md#quick-start) first. The service listens on loopback. Keep the recruiter and applicant in separate browser sessions.
 
-## 1. 启动
+## Publish a job
 
-实测 macOS arm64、Node 23.9.0、npm 10.9.2、Chrome 158.0.8127.108。需要支持 node:sqlite 的 Node 和 curl。以下命令均从 ZKP_PrivateHire 根目录执行。首次安装与获取通用参数需要联网。
+Open the [original dashboard](http://127.0.0.1:4173/admin), sign in with the terminal token, enter an unused positive job ID and set the threshold to 36 months. Click **Post job** and confirm the count starts at zero. The original demo starts without a published job.
+
+The server reuses `local/admin-token`. Set `ADMIN_TOKEN` or `PORT` before startup to override the defaults. The admin session uses a renewable one-year HttpOnly cookie. On a shared device, use **Sign out and forget this session**. Stopping the service with Ctrl+C preserves records in `local/privatehire.sqlite`.
+
+## Prove eligibility offline
+
+1. Open the [applicant page](http://127.0.0.1:4173/) in a private window. Choose the job and wait for **Assets verified. You can go offline.** The depth-8 proving key alone is about 53 MiB.
+2. In DevTools, open Network, choose All, clear the log and switch to Offline. Without reloading, select `local/demo/alice.json`. Alice has 42 months of experience and an Azure credential.
+3. Click **Generate proof**. Inspect the JSON, elapsed time and packet size. Check that no HTTP requests occurred during proving. Local worker events may use `blob:` URLs. Check browser storage and logs for wallet data.
+4. Restore the network and click **Submit application**. Compare the preview with the payload of `POST /jobs/{id}/applications`. Its only fields should be `proof` and `publicSignals`, ordered as `[D, N]`. Expect HTTP 201 and an application ID.
+5. Click **Refresh** on the dashboard. Match the ID and timestamp. The recruiter can see that both requirements passed without seeing the exact experience, certificate choice, wallet or raw proof.
+
+## Compare proofs and test failures
+
+For a fresh job, enable **Compare two proofs from the same wallet** before choosing Alice. Keep the full wallet collapsed during presentations because it contains secrets. Submit once, click **Generate a second proof**, then compare the highlighted fields. PLONK randomization changes the proof while the job digest and nullifier stay fixed. This comparison alone cannot establish zero knowledge. Click **Clear demo** to release the in-memory wallet snapshot.
+
+| Action | Expected result |
+| --- | --- |
+| Submit the second proof | HTTP 409. The dashboard still has one accepted record. |
+| Choose `local/demo/m35-10.json` | Experience falls short by one month. |
+| Choose `local/demo/m42-00.json` | Neither required certificate is present. |
+| Run `npm run demo:mixed` and select the printed file | Credentials from different holders fail local validation. |
+| Switch jobs during proving | The previous task is cancelled and submission is disabled. |
+| Submit a proof for another job or change the nullifier | The API tests expect HTTP 412 or 422, respectively. |
+
+**Optional diagnostic sharing.** In comparison mode, choose an ineligible wallet and use the share button to send the job ID, rule version and two pass/fail flags to `/demo/check`. These flags disclose eligibility information and can be fabricated. The server keeps the latest 50 reports in memory, clears them on restart and excludes them from verified counts.
+
+## Selective disclosure
+
+Open [job 101](http://127.0.0.1:4173/certs/) and select `local/certificate-samples-v2.json`. Check eligibility, generate a proof, submit and refresh the [separate dashboard](http://127.0.0.1:4173/certs/admin).
+
+| Experience | Certificates held | Disclosed | Expected result |
+| --- | --- | --- | --- |
+| 36 months | None | None | Accepted with M = 0 |
+| 36 months | AWS, Azure, Google Cloud | AWS, Google Cloud | Accepted with M = 5 |
+| 35 months | All five | Any subset | Experience check fails |
+
+Each experience and certificate combination selects a different synthetic wallet. Changing only the disclosure keeps the wallet and nullifier fixed. Even the empty set has an issuer record. The public signals are `[D, N, M]`. A zero mask means no certificates were shown, so the verifier cannot infer that the holder has none.
+
+## Verify from the command line
+
+After `npm run setup:demo`, choose an unused output filename. The verifier reads the job, verification key and proof packet.
 
 ```sh
-npm ci --registry=https://registry.npmjs.org
-npm run setup:demo
-npm run demo:mixed
-npm run dev
+npm run prove -- --job demo/job.json --wallet local/demo/alice.json --out out/first.json
+npm run verify -- demo/job.json build/d8/verification_key.json out/first.json
 ```
 
-已有依赖和构建时直接执行 `npm run dev`。setup:demo 依次编译深度 8 电路、校验参数、设置 PLONK、生成密钥和清单、签发或复核演示钱包，再绑定岗位配置的 circuitId。demo:mixed 是可选的负例工具，输出一个 local/negative-*/mixed.json 路径，不修改现有钱包。打开文件选择器时，macOS 可用 Shift + Command + G 输入目录路径。
+If a snapshot mismatch occurs, check that `demo/work.json`, `demo/cert.json`, `demo/job.json` and `local/demo/` came from the same issuance run. Preserve existing files and use a fresh checkout for a new batch. Rebuild after circuit changes. Each depth has its own keys and manifest.
 
-服务默认在 local/admin-token 生成并复用令牌。首次在个人设备的普通窗口点击「登录并记住此浏览器」。后台使用限定在 /admin 的 HttpOnly Cookie，有效期一年，访问管理接口时续期。点击「退出并忘记登录」清除当前浏览器的登录。更换令牌可使旧登录失效。也可启动前自行设置 ADMIN_TOKEN 和 PORT。令牌仅在招聘页使用，不填入任何申请字段。Ctrl+C 停止服务；数据库 local/privatehire.sqlite 保留记录，重复演示请用新的正整数岗位编号。
-
-## 2. 招聘方发布
-
-在普通窗口打开 [招聘管理](http://127.0.0.1:4173/admin)。输入终端令牌，设定岗位编号和最低工龄 36，点击「发布岗位」。确认初始计数为 0。展示 demo/work.json 和 demo/cert.json 中的机构、快照、深度及根。服务只登记公开配置和验证密钥。签发在准备阶段完成，招聘方无须访问个人钱包。
-
-## 3. 申请人断网生成
-
-1. 在独立无痕窗口打开 [匿名申请](http://127.0.0.1:4173/)，选择刚发布的岗位。加载期间约需下载 53 MiB 的证明密钥及 WASM，等待「资源已校验，可断网」和钱包选择器可用。
-2. 打开开发者工具 Network，选 All，清空已有记录，设为 Offline。此后再选 local/demo/alice.json。不要刷新浏览器。预检查应显示两份凭证有效、资格符合。
-3. 点击「生成证明」，等待 Proof Inspector 出现实际 JSON。记录资源加载时间、本地生成时间和紧凑 JSON 字节数。生成过程中可取消，切换岗位、钱包或刷新规则会丢弃旧结果。
-4. 核对离线期间无 HTTP 请求。浏览器可能列出 blob: 本地 Worker 加载事件。Application 标签页检查站点的 Cookies、Local/Session Storage、IndexedDB 和 Cache Storage，不应有钱包数据。Console 和服务终端不应出现钱包内容。
-5. 恢复 No throttling，点击「提交申请」。检查 POST /jobs/编号/applications 的 Payload 与预览相同。顶层只有 proof 和 publicSignals，后者按 [D,N] 排列，不含钱包文件、姓名、工龄、认证位、路径、秘密、盐或管理员令牌。预期 201 和随机申请编号。
-6. 返回招聘窗口点「刷新看板」，核对相同编号、已验证状态和时间。不能看到申请人的属性、凭证或证明原文。
-
-## 4. 重投与负例
-
-| 操作 | 预期 |
-|---|---|
-| 重新选 Alice，生成并再次提交 | 409，仍为一条，N 不变 |
-| 选 local/demo/m35-10.json | 工龄不足，本地提示资格不符，无法提交 |
-| 选 local/demo/m42-00.json | 缺少认证，无法提交 |
-| 选 demo:mixed 打印的混合钱包 | 两张凭证不匹配，无法提交 |
-| 新建另一岗位，在生成期间切换岗位 | 旧任务取消，提交按钮禁用 |
-| 向另一岗位提交旧证明或篡改 N | 自动化测试分别验证 412、422，记录数不增加 |
-
-## 5. 自动验收
-
-完成 setup:demo 后执行 `npm run test:stages`，或分开执行下列脚本。Chrome 测试使用 Playwright Core 启动系统安装的 Google Chrome。测试使用独立端口、会话和 SQLite 文件，可与演示库分开运行。真实证明计算需要数分钟，具体时间依机器而定。
-
-| 命令 | 判断依据 |
-|---|---|
-| npm run test:smoke | 49 通过、50 被拒 |
-| npm run test:protocol | 45 项哈希比对和编码测试 |
-| npm run test:issuers | 两种深度、12 人的双凭证和负例 |
-| npm run test:circuit | 36 月三种认证组合全部验真，15 个非法见证被拒。负例可能打印 Circom ERROR，需查看对应 PASS rejected 和最终退出码 |
-| npm run test:wallet | 单独进程验真，改包、错误密钥、同岗及跨岗测试 |
-| npm run test:api | 并发十投一次成功，过期、篡改和普通数据库异常不误写 |
-| npm run test:e2e | 真实 Chrome 断网选钱包生成、联网提交、重投、看板和边界检查。截图写入本次 build/browser-*/ |
-
-## 6. 本机分步演示记录
-
-2026-12-13，完整浏览器测试通过后，助手在另一组隔离 Chrome 会话中逐步操作并核对截图。岗位 5410、门槛 36、初始 0 条。断网选择 Alice 后首次本地证明 14.56 秒、2,284 字节，联网得到 201。再次生成 2,290 字节，得到 409。35 月和混合钱包均在本机被拦截，最终刷新看板为 1 条。该次操作由助手通过 Playwright 分步驱动，未经独立用户验收。计时只描述这次运行，不代表 Stage 7 的性能统计。
-
-## 限制
-
-原型依赖模拟签发、可信快照、构建产物与网页代码。钱包是本地明文文件，未实现撤销、账户找回、真实身份审核或网络匿名。每岗防重以同一秘密为边界。浏览器测试验证所测流程的数据传输和存储行为，不能替代密码学审计。若设备内存不足、版本不符或资源校验失败，应停止操作并核对构建，不会切换到服务器代算。
-
-## ZK 对比演示
-
-用新岗位和虚构的 Alice 钱包。选择文件之前勾选「ZK 演示」，生成后在对比区展开工龄和认证。完整 JSON 含秘密值，投屏时保持折叠。右侧展示 POST 正文，未点击提交时它只是预览。
-
-先提交证明 1（201），再点「用同一钱包生成第二份证明」。橙色行表示 proof 字段不同，点击可查看完整数值。D、N 相同，招聘方可以识别同岗位的重复申请。再提交应收到 409。也可断网生成两次，此时提交按钮只对应第二份。演示结束点击「清除演示」，退出演示模式。演示模式在页面内存中保留钱包快照，切换岗位、换文件、取消或离开页面都会清除。对比展示传输内容与证明随机化，不能单独证明零知识性。
-
-## 管理页逐项验收
-
-有效申请展示提交时的工龄门槛及「AWS 或 Azure 至少一种」。证明通过即表示两项同时满足。修改钱包中的工龄会破坏凭证校验，旧的成功记录仍然保留。
-
-在申请页先勾选「ZK 演示」，再选 m35-10.json（工龄未通过）或 m36-00.json（认证未通过）。仅用虚构数据点击「分享两项检查结果到管理页」，在同一岗位刷新看板。此操作会通过独立的 /demo/check 接口披露岗位编号、规则版本和两项布尔结果，可能泄露资格信息。服务器在内存中保留最近 50 次分享，重启即清空。自报可被伪造，不作为证明或申请。
-
-## 五证书自愿展示
-
-运行 `npm run dev`，首次自动编译可选证书电路并生成独立样例包。在 /certs/ 选择 local/certificate-samples-v2.json。招聘方在 /certs/admin 查看岗位 101，原版岗位和历史记录仍在 /admin。
-
-- 36 个月，零证书。检查、生成、提交，管理页应显示工龄达标和未展示证书。
-- 36 个月，持有 AWS、Azure、Google Cloud，只展示 AWS 和 Google Cloud。M 为 5，管理页不显示 Azure。
-- 35 个月，即使持有全部认证也无法通过工龄检查。
-
-每个工龄与持证组合对应不同的模拟身份。仅调整展示范围不会改变身份，同一钱包同一岗位只能成功提交一次。空集也有模拟签发的证书记录。样例包包含全部虚构钱包的秘密，勿交给招聘方，否则可通过 N 关联样例。网页只发送证明与 [D,N,M]。新版另有独立电路和数据库，原报告中的基准数据仅适用于原版。运行 `npm run test:certs` 验收新版。
+See the [test matrix](correctness.md) and [benchmark instructions](submission.md#audit-or-repeat-the-experiments). Negative circuit tests can print assertion errors. Check the rejection messages and final exit status.

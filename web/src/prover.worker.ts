@@ -11,7 +11,7 @@ self.onmessage = async ({ data }) => {
       try {
         prepare(data.job, wallet, __PINNED__, data.reveal);
       } catch (e) {
-        if (e instanceof Error && e.message === "资格不符") {
+        if (e instanceof Error && e.message === "Ineligible") {
           const { a, z, extra = "0" } = wallet.certCredential.attributes;
           post({
             kind: "error",
@@ -36,18 +36,18 @@ self.onmessage = async ({ data }) => {
     post({ kind: "done", packet, bytes, ms: performance.now() - start });
   } catch (e) {
     pending = undefined;
-    const messages = new Map([
-      ["未持有所选证书", "You do not hold the selected certification."],
-      ["缺少凭证", "Missing credential"],
-      ["电路版本不匹配", "Circuit version mismatch"],
-      ["快照不一致或凭证不匹配", "Credential or issuer snapshot mismatch"],
-      ["资格不符", "Ineligible"],
-      ["内存不足", "Out of memory"],
-      ["证明生成失败", "Proof generation failed"],
+    const messages = new Set([
+      "You do not hold the selected certification.",
+      "Missing credential",
+      "Circuit version mismatch",
+      "Credential or issuer snapshot mismatch",
+      "Ineligible",
+      "Out of memory",
+      "Proof generation failed",
     ]);
     post({
       kind: "error",
-      message: messages.get(e instanceof Error ? e.message : "") ?? "Invalid wallet format",
+      message: e instanceof Error && messages.has(e.message) ? e.message : "Invalid wallet format",
     });
   }
 };

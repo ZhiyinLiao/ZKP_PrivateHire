@@ -26,3 +26,8 @@ witness*.json
 /demo/job.json
 
 /demo/job.json.new
+
+# Local development tools and exports
+/.agents/
+/.specify/
+/output/

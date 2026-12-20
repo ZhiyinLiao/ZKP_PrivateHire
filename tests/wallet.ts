@@ -35,14 +35,14 @@ async function run() {
   assert(!(await verify(job, vk, { ...a, publicSignals: [...a.publicSignals].reverse() })));
   assert(!(await verify(job, vk, { ...a, proof: { ...a.proof, eval_a: "0" } })));
   assert(!(await verify(job, { ...vk, Qm: vk.Ql }, a)));
-  assert.throws(() => prepare(job, {} as typeof alice, trust), /缺少/);
-  assert.throws(() => prepare(job, json("local/demo/m35-10.json"), trust), /资格/);
-  assert.throws(() => prepare(job, json("local/demo/m42-00.json"), trust), /资格/);
+  assert.throws(() => prepare(job, {} as typeof alice, trust), /Missing credential/);
+  assert.throws(() => prepare(job, json("local/demo/m35-10.json"), trust), /Ineligible/);
+  assert.throws(() => prepare(job, json("local/demo/m42-00.json"), trust), /Ineligible/);
   assert.throws(
     () => prepare(job, { ...alice, certCredential: json("local/demo/bob.json").certCredential }, trust),
-    /快照/,
+    /snapshot mismatch/,
   );
-  assert.throws(() => prepare({ ...job, circuitId: "other" }, alice, trust), /版本/);
+  assert.throws(() => prepare({ ...job, circuitId: "other" }, alice, trust), /version mismatch/);
   console.log("PASS standalone verification, shape, swapped signals, proof, wrong key, wallet errors");
   const b = await generate(job);
   assert(await verify(job, vk, b));

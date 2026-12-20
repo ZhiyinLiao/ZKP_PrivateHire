@@ -10,7 +10,7 @@ async function run() {
   } = parseArgs({
     options: { job: { type: "string" }, wallet: { type: "string" }, out: { type: "string" } },
   });
-  if (!job || !wallet || !out) throw Error("请提供 --job --wallet --out");
+  if (!job || !wallet || !out) throw Error("Please provide --job --wallet --out");
   const { manifest, paths } = artifacts();
   const trust = { ...manifest, work: json("demo/work.json"), cert: json("demo/cert.json") };
   const result = await prove(json(job), json(wallet), trust, paths.wasm, paths.zkey);
@@ -22,11 +22,11 @@ run().then(
   () => process.exit(0),
   (e) => {
     console.error(
-      /^缺少凭证|^快照不一致|^资格不符|^证明生成失败|^内存不足|^电路版本|^请提供/.test(e.message)
+      /^Missing credential|^Credential or issuer snapshot mismatch|^Ineligible|^Proof generation failed|^Out of memory|^Circuit version mismatch|^Please provide/.test(e.message)
         ? e.message
         : e.code === "EEXIST"
-          ? "输出文件已存在"
-          : "无法读取钱包、配置或构建产物",
+          ? "Output file already exists"
+          : "Unable to read wallet, configuration or build artifacts",
     );
     process.exit(1);
   },

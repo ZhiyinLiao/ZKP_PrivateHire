@@ -7,8 +7,8 @@ import { verifyWallet } from "./check.js";
 
 export type Trust = { work: Snapshot; cert: Snapshot; circuitId: string; depth: number };
 export function prepare(job: JobConfig, w: WalletRecord, trust: Trust, reveal = "0") {
-  if (!w?.workCredential || !w.certCredential) throw Error("缺少凭证");
-  if (job.circuitId !== trust.circuitId || job.depth !== trust.depth) throw Error("电路版本不匹配");
+  if (!w?.workCredential || !w.certCredential) throw Error("Missing credential");
+  if (job.circuitId !== trust.circuitId || job.depth !== trust.depth) throw Error("Circuit version mismatch");
   const { work, cert } = trust;
   if (
     work.depth !== job.depth ||
@@ -19,21 +19,21 @@ export function prepare(job: JobConfig, w: WalletRecord, trust: Trust, reveal = 
     cert.root !== job.Rc ||
     !verifyWallet(w, work, cert)
   )
-    throw Error("快照不一致或凭证不匹配");
+    throw Error("Credential or issuer snapshot mismatch");
   const { a, z, extra } = w.certCredential.attributes;
   if (
     parseField(job.t) > 65535n ||
     parseField(w.workCredential.attributes.m) < parseField(job.t) ||
     (extra === undefined && a !== "1" && z !== "1")
   )
-    throw Error("资格不符");
+    throw Error("Ineligible");
   const shown = parseField(reveal);
   if (
     shown > 31n ||
     (extra === undefined && shown !== 0n) ||
     Number(shown) & ~maskOf(w.certCredential.attributes)
   )
-    throw Error("未持有所选证书");
+    throw Error("You do not hold the selected certification.");
   return inputs(job, w, reveal);
 }
 export async function prove(
@@ -52,7 +52,7 @@ export async function prove(
     if (JSON.stringify(result.publicSignals) !== JSON.stringify(expected)) throw Error();
     return { proof: result.proof, publicSignals: result.publicSignals };
   } catch (e) {
-    if (e instanceof RangeError || /memory|allocation/i.test(String(e))) throw Error("内存不足");
-    throw Error("证明生成失败");
+    if (e instanceof RangeError || /memory|allocation/i.test(String(e))) throw Error("Out of memory");
+    throw Error("Proof generation failed");
   }
 }

@@ -36,8 +36,8 @@ async function run() {
     for (const [i, w] of pack.wallets.entries()) {
       for (let m = 0; m < 32; m++) {
         const check = () => prepare(job, w, trust, String(m));
-        if (i < 32) assert.throws(check, /资格不符/);
-        else if (m & ~(i % 32)) assert.throws(check, /未持有/);
+        if (i < 32) assert.throws(check, /Ineligible/);
+        else if (m & ~(i % 32)) assert.throws(check, /do not hold/);
         else {
           check();
           accepted++;
