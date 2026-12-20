@@ -1,8 +1,6 @@
-# PrivateHire
+# PrivateHire: Proving Job Eligibility in Zero Knowledge
 
 **[Read the project report](docs/PrivateHire-Final-Report.pdf)**
-
-*PrivateHire: Proving Job Eligibility in Zero Knowledge* · Yale CPSC 5410 · Zhiyin Liao
 
 PrivateHire lets applicants prove they meet a job's requirements without sending a résumé or revealing their exact work history. The browser generates a PLONK proof from two issuer credentials. The recruiter verifies it independently and accepts one application per wallet secret per job.
 
